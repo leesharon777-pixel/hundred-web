@@ -1,0 +1,2 @@
+{"name":"100번 챌린지","short_name":"100번","start_url":"./","display":"standalone","background_color":"#F2EFE8","theme_color":"#F2EFE8","lang":"ko",
+"icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

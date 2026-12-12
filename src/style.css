@@ -1,0 +1,70 @@
+@font-face{font-family:'Hanbit';src:url('./fonts/kbl.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Hanbit';src:url('./fonts/partial.woff2') format('woff2');unicode-range:U+0025,U+002B-002E,U+0030-003A;font-display:swap}
+@font-face{font-family:'A2z';src:url('./fonts/a2z-500.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'A2z';src:url('./fonts/a2z-600.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'A2z';src:url('./fonts/a2z-700.woff2') format('woff2');font-weight:700;font-display:swap}
+
+:root{--cream:#F2EFE8;--ink:#111;--red:#E23D28;--blue:#1F4FD1;--yellow:#F5C518;--soft:#444;--muted:#777;
+  --top:max(env(safe-area-inset-top),20px);--bottom:max(env(safe-area-inset-bottom),16px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'A2z',-apple-system,sans-serif;font-size:15px;
+  -webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{min-height:100dvh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.h{font-family:'Hanbit',sans-serif;font-weight:400;line-height:1.25;margin:0}
+.u{font-family:'A2z',sans-serif;font-weight:700;font-size:.72em}
+.u5{font-size:.5em}
+.screen{position:relative;min-height:100dvh;overflow-x:hidden;padding-top:var(--top)}
+.page{padding:0 24px}
+.scroll{padding-bottom:calc(120px + var(--bottom))}
+.bar{display:flex;align-items:center;gap:6px;height:52px;padding:0 24px 0 14px;position:relative;z-index:2}
+.icon-btn{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
+.deco{position:absolute;pointer-events:none;z-index:0}
+.layer{position:relative;z-index:1}
+
+.btn{height:56px;border:2px solid var(--ink);background:var(--ink);color:var(--cream);font-size:16px;font-weight:700;width:100%;
+  box-shadow:4px 4px 0 var(--red);transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn[disabled]{background:#bbb;border-color:#bbb;box-shadow:none!important;color:#fff}
+.btn.white{background:#fff;color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.btn.blue{box-shadow:4px 4px 0 var(--blue)}
+.link{min-height:44px;border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;width:100%}
+.ghost{min-height:44px;border:0;background:transparent;font-size:14px;color:var(--soft);width:100%}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:12px 24px var(--bottom);background:linear-gradient(to bottom,rgba(242,239,232,0),var(--cream) 24px);z-index:5}
+.chip{height:44px;padding:0 14px;border:2px solid var(--ink);background:#fff;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.chip.on{background:var(--yellow)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.field{width:100%;height:52px;border:2px solid var(--ink);background:#fff;padding:0 16px;font-size:16px;outline:none;border-radius:0}
+.label{font-size:14px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.label small{font-weight:400;color:var(--soft);font-size:12px}
+.card{background:#fff;border:2px solid var(--ink)}
+.shadow{box-shadow:4px 4px 0 var(--ink)}
+.t12{font-size:12px}.t13{font-size:13px}.t14{font-size:14px}.soft{color:var(--soft)}.muted{color:var(--muted)}.b{font-weight:700}
+.row{display:flex;align-items:center}
+.sheet-bg{position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:20;animation:fade .2s}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:var(--cream);border-top:2px solid var(--ink);
+  padding:20px 24px calc(24px + var(--bottom));z-index:21;animation:up .28s cubic-bezier(.22,1,.36,1)}
+.sheet .grip{width:40px;height:4px;background:var(--ink);border-radius:2px;margin:0 auto 18px}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.toast{position:fixed;left:24px;right:24px;bottom:calc(96px + var(--bottom));background:var(--ink);color:var(--cream);padding:14px 16px;font-size:14px;font-weight:700;z-index:30;animation:up .25s}
+.seg{display:flex;border:2px solid var(--ink)}
+.seg button{flex:1;height:52px;border:0;background:#fff;font-size:15px;font-weight:700}
+.seg button.on{background:var(--ink);color:var(--cream)}
+.seg button+button{border-left:2px solid var(--ink)}
+.step{display:flex;align-items:center;border:2px solid var(--ink);background:#fff}
+.step button{width:52px;height:56px;border:0;background:transparent;font-size:24px;font-weight:700}
+.step .v{flex:1;text-align:center;border-left:2px solid var(--ink);border-right:2px solid var(--ink);line-height:56px}
+.menu{position:fixed;right:24px;top:calc(var(--top) + 52px);width:220px;background:#fff;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);z-index:22;animation:fade .15s}
+.menu button{display:flex;align-items:center;width:100%;height:52px;padding:0 16px;border:0;background:transparent;font-size:15px;font-weight:700;text-align:left}
+.menu button+button{border-top:1.5px solid var(--ink)}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
+.radio.on::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.check{width:24px;height:24px;border:2px solid var(--ink);background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
+.check.on{background:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes walk0{0%,100%{transform:translate(0,0)}25%{transform:translate(60px,18px)}50%{transform:translate(110px,4px)}75%{transform:translate(40px,-14px)}}
+@keyframes walk1{0%,100%{transform:translate(0,0)}25%{transform:translate(-50px,-20px)}50%{transform:translate(30px,-30px)}75%{transform:translate(60px,-6px)}}
+@keyframes walk2{0%,100%{transform:translate(0,0)}25%{transform:translate(-70px,8px)}50%{transform:translate(-120px,-10px)}75%{transform:translate(-40px,-22px)}}
+@keyframes walk3{0%,100%{transform:translate(0,0)}25%{transform:translate(50px,30px)}50%{transform:translate(-40px,34px)}75%{transform:translate(-90px,10px)}}

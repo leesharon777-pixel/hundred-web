@@ -1,0 +1,278 @@
+import { useState, useEffect } from 'preact/hooks'
+import { challenges, setPref, prefs, isoDay, fmt } from './store.js'
+import {
+  LOOKS, look, CHEERS, CHEERS_NOT, me, signIn, roomId, setRoom, myName, myLook, shared, createRoom, preview, join, leave, watchRoom, watchMembers,
+  watchPosts, syncMe, addPost,
+} from './crew.js'
+import { TopBar, Dots, Sheet, col } from './ui.jsx'
+import { back } from './nav.js'
+
+/** 방에서 쓰는 캐릭터. 오늘 도장 찍은 친구는 모자를 쓴다 */
+export function Figure({ id, size = 56, hat = false }) {
+  const l = look(id); const f = col(l.color); const eye = l.color === 'black' || l.color === 'blue' ? '#F2EFE8' : '#111'
+  return (
+    <svg width={size} height={size * 1.25} viewBox="0 0 56 70" style="overflow:visible" aria-hidden="true">
+      <ellipse cx="28" cy="68" rx="20" ry="3.5" fill="#111" opacity=".18" />
+      {l.kind === 'square' ? <rect x="7" y="20" width="42" height="46" fill={f} stroke="#111" stroke-width="3" />
+        : l.kind === 'tri' ? <polygon points="28,12 54,66 2,66" fill={f} stroke="#111" stroke-width="3" stroke-linejoin="round" />
+          : <circle cx="28" cy="44" r="22" fill={f} stroke="#111" stroke-width="3" />}
+      <circle cx="22" cy={l.kind === 'tri' ? 50 : 42} r="2.6" fill={eye} /><circle cx="34" cy={l.kind === 'tri' ? 50 : 42} r="2.6" fill={eye} />
+      <path d={`M23 ${l.kind === 'tri' ? 57 : 50} q5 4 10 0`} fill="none" stroke={eye} stroke-width="2.2" stroke-linecap="round" />
+      {hat && <g transform={`translate(0 ${l.kind === 'tri' ? -8 : l.kind === 'square' ? 0 : 0})`}>
+        <rect x="16" y="14" width="24" height="5" fill="#111" /><rect x="20" y="0" width="16" height="15" fill="#111" /><rect x="20" y="9" width="16" height="3" fill="#E23D28" />
+      </g>}
+    </svg>
+  )
+}
+
+export function Crew({ toast }) {
+  return roomId.value ? <Room toast={toast} /> : <Join />
+}
+
+/* ───────── 방 만들기, 들어가기 ───────── */
+function Join() {
+  const [step, setStep] = useState(0)
+  const [making, setMaking] = useState(false)
+  const [code, setCode] = useState('')
+  const [found, setFound] = useState(null)
+  const [name, setName] = useState(myName())
+  const [roomName, setRoomName] = useState('')
+  const [lk, setLk] = useState(myLook())
+  const actives = challenges.value.filter((c) => c.status === 'active')
+  const [picked, setPicked] = useState(new Set(actives.map((c) => c.id)))
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+
+  useEffect(() => {
+    const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    if (c.length !== 6) { setFound(null); return }
+    let live = true
+    preview(c).then((p) => live && setFound(p)).catch(() => live && setErr('연결이 잘 안 돼요. 인터넷을 확인해 주세요.'))
+    return () => { live = false }
+  }, [code])
+  const taken = new Set(found?.looks || [])
+  useEffect(() => { if (taken.has(lk)) setLk(LOOKS.find((l) => !taken.has(l.id))?.id || 'rc') }, [found])
+
+  const finish = async () => {
+    setBusy(true); setErr(null)
+    setPref('crewName', name.trim()); setPref('crewLook', lk); setPref('shared', [...picked])
+    try {
+      const m = { name: name.trim(), look: lk, stampDay: '' }
+      const id = making ? await createRoom(roomName.trim(), m) : (await join(found, m), found.roomId)
+      setRoom(id); syncMe()
+    } catch { setErr('연결이 잘 안 돼요. 인터넷을 확인하고 다시 눌러 주세요.') }
+    setBusy(false)
+  }
+  const dots = step > 0 && <div class="row" style="gap:6px" aria-label={`${step}/3단계`}>{[1, 2, 3].map((i) => <div style={`width:${i === step ? 24 : 10}px;height:10px;border-radius:5px;border:1.5px solid #111;background:${i <= step ? '#111' : 'transparent'}`} />)}</div>
+
+  return (
+    <div class="screen">
+      <TopBar onBack={() => (step > 0 ? setStep(step === 2 && making ? 0 : step - 1) : back())} right={dots} />
+      {step === 0 && <div class="page" style="padding-top:24px">
+        <div style="position:relative;height:190px" aria-hidden="true">
+          <svg style="position:absolute;left:0;right:0;bottom:0" width="100%" height="80" viewBox="0 0 342 80" preserveAspectRatio="none">
+            <ellipse cx="171" cy="44" rx="166" ry="32" fill="#E23D28" stroke="#111" stroke-width="3" />
+            <ellipse cx="171" cy="44" rx="122" ry="21" fill="none" stroke="#F2EFE8" stroke-width="2" stroke-dasharray="4 5" />
+          </svg>
+          <div class="row" style="position:absolute;left:0;right:0;bottom:30px;justify-content:center;gap:14px;align-items:flex-end">
+            {['rc', 'bs', 'yt', 'kc'].map((id) => <Figure id={id} size={58} />)}
+          </div>
+        </div>
+        <h1 class="h" style="font-size:32px;text-align:center;margin-top:32px">친구랑 같이<br />칸을 채워요</h1>
+        <p class="t14 soft" style="text-align:center;line-height:1.6;margin:12px 0 0">작은 방을 만들어 친구를 부르면,<br />서로 도장 찍는 걸 보고 응원할 수 있어요.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:28px">
+          <button class="btn" onClick={() => { setMaking(true); setStep(2) }}>방 만들기</button>
+          <button class="btn white" onClick={() => { setMaking(false); setStep(1) }}>초대 코드로 들어가기</button>
+        </div>
+      </div>}
+
+      {step === 1 && <div class="page scroll" style="padding-top:16px">
+        <h1 class="h" style="font-size:28px">친구에게 받은<br />초대 코드를 넣어 주세요</h1>
+        <input class="field h" style="margin-top:28px;height:76px;text-align:center;font-size:36px;letter-spacing:.14em;box-shadow:4px 4px 0 #111" maxLength={7} autocapitalize="characters" autocomplete="off"
+          value={code} onInput={(e) => setCode(e.currentTarget.value.toUpperCase())} aria-label="초대 코드" />
+        {found && <div class="card" style="margin-top:20px;padding:14px 16px;background:var(--yellow)">
+          <div class="h" style="font-size:19px">{found.name}</div>
+          <div class="t12" style="margin-top:2px">{found.names.join(', ')}{found.names.length ? '이 있어요' : ''}</div>
+        </div>}
+        {code.replace(/[^A-Z0-9]/gi, '').length === 6 && !found && <div class="t13 soft" style="margin-top:16px">그런 방을 찾지 못했어요. 코드를 다시 확인해 주세요.</div>}
+      </div>}
+
+      {step === 2 && <div class="page scroll" style="padding-top:16px">
+        <h1 class="h" style="font-size:28px">{making ? '방 이름과 내 모양을' : '방에서 쓸 이름과'}<br />{making ? '정해 주세요' : '모양을 골라 주세요'}</h1>
+        <p class="t14 soft" style="margin:10px 0 0">따로 가입하지 않아도 돼요.</p>
+        {making && <><div class="label" style="margin-top:20px">방 이름</div><input class="field" style="margin-top:8px" value={roomName} maxLength={16} placeholder="예: 새벽 루틴 모임" onInput={(e) => setRoomName(e.currentTarget.value)} /></>}
+        <div class="label" style="margin-top:20px">방에서 쓸 이름</div>
+        <input class="field" style="margin-top:8px" value={name} maxLength={8} placeholder="예: 샤론" onInput={(e) => setName(e.currentTarget.value)} />
+        <div class="label" style="margin-top:20px">모양</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px">
+          {LOOKS.map((l) => {
+            const t = taken.has(l.id); const on = lk === l.id
+            return <button disabled={t} aria-label={l.label} onClick={() => setLk(l.id)} style={`height:84px;border:${on ? 3 : 1.5}px solid #111;background:${on ? 'var(--yellow)' : '#fff'};opacity:${t ? 0.35 : 1};display:flex;align-items:center;justify-content:center`}><Figure id={l.id} size={34} /></button>
+          })}
+        </div>
+      </div>}
+
+      {step === 3 && <div class="page scroll" style="padding-top:16px">
+        <h1 class="h" style="font-size:28px">공개할 도전 고르기</h1>
+        <p class="t14 soft" style="margin:10px 0 0;line-height:1.6">이 방 친구들에게 보여 줄 도전을 골라요. 도전 이름과 칸 수만 보이고, 메모는 나만 봐요.</p>
+        <SharePicker items={actives} picked={picked} onChange={setPicked} />
+        {err && <div class="t13" style="color:var(--red);margin-top:16px">{err}</div>}
+      </div>}
+
+      {step > 0 && <div class="bottom">
+        {step === 1 && <button class="btn" disabled={!found || found.names.length >= 8} onClick={() => setStep(2)}>이 방으로 들어가기</button>}
+        {step === 2 && <button class="btn" disabled={!name.trim() || (making && !roomName.trim())} onClick={() => setStep(3)}>다음</button>}
+        {step === 3 && <button class="btn" disabled={busy} onClick={finish}>{busy ? '들어가는 중' : '방으로 들어가기'}</button>}
+      </div>}
+    </div>
+  )
+}
+
+function SharePicker({ items, picked, onChange }) {
+  return (
+    <div class="card shadow" style="margin-top:20px">
+      {items.length === 0 && <div class="t14" style="padding:16px">아직 진행 중인 도전이 없어요. 도전을 만들면 여기서 고를 수 있어요.</div>}
+      {items.map((c, i) => {
+        const on = picked.has(c.id)
+        return <button onClick={() => { const n = new Set(picked); on ? n.delete(c.id) : n.add(c.id); onChange(n) }} aria-pressed={on}
+          class="row" style={`width:100%;min-height:64px;padding:0 16px;border:0;background:transparent;text-align:left;${i ? 'border-top:1.5px solid #111' : ''}`}>
+          <span class="b" style="flex:1">{c.name}</span>
+          <span style={`width:48px;height:28px;border:2px solid #111;background:${on ? 'var(--yellow)' : '#fff'};position:relative`}><span style={`position:absolute;top:2px;left:${on ? 22 : 2}px;width:20px;height:20px;background:#111;transition:left .2s`} /></span>
+        </button>
+      })}
+    </div>
+  )
+}
+
+/* ───────── 방 ───────── */
+const SPOTS = [[72, 318], [156, 344], [318, 322], [240, 298]]
+const dayMs = 864e5
+
+function Room({ toast }) {
+  const rid = roomId.value
+  const [room, setRoomData] = useState(undefined)
+  const [members, setMembers] = useState([])
+  const [posts, setPosts] = useState([])
+  const [flip, setFlip] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [sheet, setSheet] = useState(null)
+  const [who, setWho] = useState(null)
+  const [picked, setPicked] = useState(shared())
+  useEffect(() => {
+    signIn().then(() => syncMe()).catch(() => {})
+    const a = watchRoom(rid, setRoomData); const b = watchMembers(rid, setMembers); const c = watchPosts(rid, setPosts)
+    return () => { a(); b(); c() }
+  }, [rid])
+  const uid = me.value || 'me'
+  const hour = new Date().getHours()
+  const day = (hour >= 6 && hour <= 17) !== flip
+  const now = Date.now()
+  const sorted = [...members].sort((x, y) => (x.uid !== uid) - (y.uid !== uid) || (x.name || '').localeCompare(y.name || ''))
+  const stamped = (m) => m.stampDay === isoDay()
+  const bubble = {}
+  posts.forEach((p) => { if (p.uid !== uid && p.type !== 'cheer' && p.line && now - p.at < dayMs && !bubble[p.uid]) bubble[p.uid] = p.line })
+  const myCheer = posts.find((p) => p.uid === uid && p.type === 'cheer' && now - p.at < dayMs)
+  const nameOf = (u) => members.find((m) => m.uid === u)?.name || '친구'
+  if (myCheer) bubble[uid] = `${nameOf(myCheer.to)}, ${myCheer.label}!`
+  const got = (u) => posts.filter((p) => p.type === 'cheer' && p.to === u && now - p.at < dayMs).length
+    + posts.filter((p) => p.uid === u && now - p.at < dayMs).reduce((s, p) => s + Object.values(p.cheers || {}).reduce((a, l) => a + l.length, 0), 0)
+  const target = members.find((m) => m.uid === who)
+
+  const cheer = async (m, label) => {
+    setWho(null)
+    try { await addPost(rid, { type: 'cheer', to: m.uid, label }); toast(`${m.name}에게 ${label}! 보냈어요`) } catch { toast('보내지 못했어요. 인터넷을 확인해 주세요.') }
+  }
+  const invite = async () => {
+    const text = `100번 챌린지 친구 방 "${room?.name}"에 들어와요. 초대 코드는 ${room?.code}`
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('초대 문구를 복사했어요') } } catch {}
+  }
+  if (room === null) return <div class="screen"><TopBar onBack={back} /><div class="page"><p class="t14">이 방을 찾을 수 없어요.</p><button class="btn" onClick={() => setRoom(null)}>다른 방 들어가기</button></div></div>
+
+  const th = day ? { wall: '#F2EFE8', floor: '#E3DED3', win: '#9CC3F0', ink: '#111' } : { wall: '#1B1F3A', floor: '#2A2440', win: '#0F1430', ink: '#F2EFE8' }
+  return (
+    <div class="screen" style={`background:${th.wall};color:${th.ink}`}>
+      <div class="bar">
+        <button class="icon-btn" aria-label="뒤로" onClick={back}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={th.ink} stroke-width="2.5"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <div style="flex:1;min-width:0"><div class="t12">친구 방, {members.length}명</div><div class="h" style="font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{room?.name || ''}</div></div>
+        <button class="chip" style="height:40px;border-radius:20px;background:var(--yellow);box-shadow:3px 3px 0 #111;color:#111" onClick={invite}>친구 초대</button>
+        <button class="icon-btn" aria-label="메뉴" onClick={() => setMenu(true)}><svg width="24" height="24" viewBox="0 0 24 24" fill={th.ink}><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg></button>
+      </div>
+
+      <div style="position:relative;height:400px;overflow:hidden">
+        <button aria-label="낮과 밤 바꾸기" onClick={() => setFlip(!flip)} style={`position:absolute;left:32px;top:24px;width:124px;height:104px;border:3px solid #111;background:${th.win};padding:0`}>
+          <span style="position:absolute;left:50%;top:0;bottom:0;width:3px;background:#111" /><span style="position:absolute;top:50%;left:0;right:0;height:3px;background:#111" />
+          {day ? <span style="position:absolute;right:10px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--yellow)" /> : <span style="position:absolute;right:14px;top:10px;width:20px;height:20px;border-radius:50%;box-shadow:-6px 4px 0 0 var(--yellow)" />}
+        </button>
+        <div style={`position:absolute;left:0;right:0;top:236px;bottom:0;background:${th.floor};border-top:3px solid #111`} />
+        <svg style="position:absolute;left:0;top:250px" width="100%" height="150" viewBox="0 0 390 150" preserveAspectRatio="none" aria-hidden="true">
+          <ellipse cx="195" cy="80" rx="170" ry="52" fill="#E23D28" stroke="#111" stroke-width="3" />
+          <ellipse cx="195" cy="80" rx="128" ry="36" fill="none" stroke="#F2EFE8" stroke-width="2" stroke-dasharray="4 5" />
+        </svg>
+        {sorted.slice(0, 8).map((m, i) => {
+          const [x, y] = SPOTS[i % 4]; const dx = (i >= 4 ? 30 : 0)
+          return (
+            <button key={m.uid} onClick={() => setWho(m.uid)} aria-label={`${m.name}${stamped(m) ? ', 오늘 도장 찍음' : ''}`}
+              style={`position:absolute;left:${x + dx - 30}px;top:${y - 90}px;width:60px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;animation:walk${i % 4} ${16 + i}s ease-in-out ${-i * 3}s infinite`}>
+              {bubble[m.uid] && <span class="t12 b" style="position:absolute;bottom:100%;margin-bottom:4px;white-space:nowrap;background:#fff;color:#111;border:2px solid #111;padding:4px 8px;border-radius:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis">{bubble[m.uid]}</span>}
+              <Figure id={m.look} size={48} hat={stamped(m)} />
+              <span class="t12 b" style={`margin-top:2px;height:22px;padding:0 8px;border:1.5px solid #111;border-radius:11px;background:${m.uid === uid ? 'var(--yellow)' : '#F2EFE8'};color:#111;line-height:19px;white-space:nowrap`}>{m.uid === uid ? '나' : m.name}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div style="background:var(--cream);color:#111;padding:20px 24px calc(40px + var(--bottom));border-top:3px solid #111;min-height:50dvh">
+        <div class="t12 soft">모자 쓴 친구는 오늘 도장을 찍은 친구예요. 누르면 응원할 수 있어요.</div>
+        <div class="b" style="margin-top:16px">도전 현황</div>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
+          {sorted.map((m) => {
+            const line = posts.find((p) => p.uid === m.uid && p.line && now - p.at < dayMs)?.line
+            const g = got(m.uid)
+            return (
+              <div class="card shadow" style="padding:14px 16px">
+                <div class="row" style="gap:10px">
+                  <Figure id={m.look} size={22} />
+                  <span class="b" style="flex:1">{m.uid === uid ? '나' : m.name}</span>
+                  {stamped(m) ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 찍음</span> : <span class="t12 muted">아직</span>}
+                </div>
+                {(m.challenges || []).map((c) => (
+                  <div style="margin-top:10px">
+                    <div class="row t13" style="justify-content:space-between"><span>{c.name}</span><span class="h" style="font-size:16px">{fmt(c.n)}<span class="u5">/{c.goal}</span></span></div>
+                    <div style="margin-top:4px;height:6px;background:rgba(17,17,17,.12);border-radius:3px"><div style={`height:6px;border-radius:3px;width:${Math.min(100, (c.n / c.goal) * 100)}%;background:${col(look(m.look).color === 'yellow' ? 'black' : look(m.look).color)}`} /></div>
+                  </div>
+                ))}
+                {(line || g > 0) && <div class="row t12" style="margin-top:10px;gap:8px">{line && <span class="soft" style="flex:1">{line}</span>}{g > 0 && <span class="b">오늘 받은 응원 {g}</span>}</div>}
+                {m.uid !== uid && <button class="link" style="text-align:left;padding:0;margin-top:4px;min-height:36px" onClick={() => setWho(m.uid)}>응원 보내기</button>}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" style="color:#111">
+        <button onClick={() => { setMenu(false); setPicked(shared()); setSheet('share') }}>공개 도전 바꾸기</button>
+        <button onClick={() => { setMenu(false); invite() }}>친구 초대</button>
+        <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('leave') }}>방 나가기</button>
+      </div></>}
+
+      <Sheet open={!!target} onClose={() => setWho(null)}>
+        {target && <div style="color:#111">
+          <div class="row" style="gap:12px"><Figure id={target.look} size={40} hat={stamped(target)} /><div><div class="h" style="font-size:24px">{target.uid === uid ? '나' : target.name}</div><div class="t13 soft">{stamped(target) ? '오늘 도장을 찍었어요' : '아직 오늘 도장 전이에요'}</div></div></div>
+          {(target.challenges || []).map((c) => <div class="row t14" style="justify-content:space-between;margin-top:12px"><span>{c.name}</span><span class="h">{fmt(c.n)}/{c.goal}</span></div>)}
+          {target.uid !== uid && <div class="chips" style="margin-top:20px">{(stamped(target) ? CHEERS.map((x) => x[1]) : CHEERS_NOT).map((l) => <button class="chip" style="flex:1" onClick={() => cheer(target, l)}>{l}</button>)}</div>}
+        </div>}
+      </Sheet>
+      <Sheet open={sheet === 'share'} onClose={() => setSheet(null)}>
+        <div style="color:#111"><h2 class="h" style="font-size:24px">공개 도전 바꾸기</h2>
+          <SharePicker items={challenges.value.filter((c) => c.status === 'active')} picked={picked} onChange={setPicked} />
+          <button class="btn" style="margin-top:16px" onClick={() => { setPref('shared', [...picked]); syncMe(); setSheet(null) }}>바꾸기</button></div>
+      </Sheet>
+      <Sheet open={sheet === 'leave'} onClose={() => setSheet(null)}>
+        <div style="color:#111"><h2 class="h" style="font-size:24px">이 방에서 나갈까요?</h2>
+          <p class="t14 soft" style="line-height:1.5;margin:8px 0 16px">내 도전과 기록은 그대로 남아요. 초대 코드가 있으면 다시 들어올 수 있어요.</p>
+          <button class="btn" onClick={async () => { try { await leave(rid) } catch {} setRoom(null); setSheet(null) }}>나가기</button>
+          <button class="ghost" onClick={() => setSheet(null)}>그대로 있기</button></div>
+      </Sheet>
+    </div>
+  )
+}
