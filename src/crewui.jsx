@@ -45,7 +45,7 @@ function RoomList({ onMake, onCode }) {
         <TopBar onBack={back} title="내 친구 방" />
         <div class="page scroll">
           <p class="t14 soft" style="line-height:1.6;margin:4px 0 0">도장은 모든 방에 같이 찍혀요.<br />방마다 보여 줄 도전은 따로 고를 수 있어요.</p>
-          <div style="display:flex;flex-direction:column;gap:14px;margin-top:20px;padding-bottom:120px">{rooms.value.map((rid) => <RoomCard rid={rid} key={rid} />)}</div>
+          <div style={`display:flex;flex-direction:column;gap:14px;margin-top:20px;padding-bottom:${full ? 250 : 180}px`}>{rooms.value.map((rid) => <RoomCard rid={rid} key={rid} />)}</div>
         </div>
       </div>
       <div class="bottom" style="display:flex;flex-direction:column;gap:12px">
