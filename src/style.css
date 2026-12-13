@@ -23,7 +23,7 @@ button{cursor:pointer}
 .deco{position:absolute;pointer-events:none;z-index:0}
 .layer{position:relative;z-index:1}
 
-.btn{height:56px;border:2px solid var(--ink);background:var(--ink);color:var(--cream);font-size:16px;font-weight:700;width:100%;
+.btn{height:56px;border:2px solid var(--ink);background:var(--ink);color:var(--cream);font-size:16px;font-weight:700;width:100%;padding:0 16px;
   box-shadow:4px 4px 0 var(--red);transition:transform .15s,box-shadow .15s}
 .btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
 .btn[disabled]{background:#bbb;border-color:#bbb;box-shadow:none!important;color:#fff}
