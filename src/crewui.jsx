@@ -182,10 +182,10 @@ function Room({ toast }) {
     setWho(null)
     try { await addPost(rid, { type: 'cheer', to: m.uid, label }); toast(`${m.name}에게 ${label}! 보냈어요`) } catch { toast('보내지 못했어요. 인터넷을 확인해 주세요.') }
   }
-  const invite = async () => {
-    const text = `100번 챌린지 친구 방 "${room?.name}"에 들어와요. 초대 코드는 ${room?.code}`
-    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('초대 문구를 복사했어요') } } catch {}
-  }
+  const inviteText = () => `100번 챌린지 친구 방 "${room?.name}"에 들어와요. 초대 코드는 ${room?.code}`
+  const invite = () => setSheet('invite')
+  const share = async () => { try { await navigator.share({ text: inviteText() }) } catch {} }
+  const copy = async () => { try { await navigator.clipboard.writeText(room?.code || ''); toast('초대 코드를 복사했어요') } catch {} }
   if (room === null) return <div class="screen"><TopBar onBack={back} /><div class="page"><p class="t14">이 방을 찾을 수 없어요.</p><button class="btn" onClick={() => setRoom(null)}>다른 방 들어가기</button></div></div>
 
   const th = day ? { wall: '#F2EFE8', floor: '#E3DED3', win: '#9CC3F0', ink: '#111' } : { wall: '#1B1F3A', floor: '#2A2440', win: '#0F1430', ink: '#F2EFE8' }
@@ -221,7 +221,7 @@ function Room({ toast }) {
         })}
       </div>
 
-      <div style="background:var(--cream);color:#111;padding:20px 24px calc(40px + var(--bottom));border-top:3px solid #111;min-height:50dvh">
+      <div style="background:var(--cream);color:#111;padding:20px 24px calc(40px + var(--bottom));border-top:3px solid #111;min-height:calc(100dvh - 452px)">
         <div class="t12 soft">모자 쓴 친구는 오늘 도장을 찍은 친구예요. 누르면 응원할 수 있어요.</div>
         <div class="b" style="margin-top:16px">도전 현황</div>
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
@@ -261,6 +261,13 @@ function Room({ toast }) {
           {(target.challenges || []).map((c) => <div class="row t14" style="justify-content:space-between;margin-top:12px"><span>{c.name}</span><span class="h">{fmt(c.n)}/{c.goal}</span></div>)}
           {target.uid !== uid && <div class="chips" style="margin-top:20px">{(stamped(target) ? CHEERS.map((x) => x[1]) : CHEERS_NOT).map((l) => <button class="chip" style="flex:1" onClick={() => cheer(target, l)}>{l}</button>)}</div>}
         </div>}
+      </Sheet>
+      <Sheet open={sheet === 'invite'} onClose={() => setSheet(null)}>
+        <div style="color:#111"><h2 class="h" style="font-size:24px">친구 초대</h2>
+          <p class="t14 soft" style="margin:6px 0 0">이 코드를 친구에게 보내 주세요. 8명까지 들어올 수 있어요.</p>
+          <div class="h card shadow" style="margin-top:16px;height:84px;display:flex;align-items:center;justify-content:center;font-size:40px;letter-spacing:.16em;background:var(--yellow)">{room?.code}</div>
+          <button class="btn" style="margin-top:20px" onClick={copy}>코드 복사하기</button>
+          {navigator.share && <button class="btn white" style="margin-top:12px" onClick={share}>카톡 등으로 보내기</button>}</div>
       </Sheet>
       <Sheet open={sheet === 'share'} onClose={() => setSheet(null)}>
         <div style="color:#111"><h2 class="h" style="font-size:24px">공개 도전 바꾸기</h2>
