@@ -68,3 +68,12 @@ button{cursor:pointer}
 @keyframes walk1{0%,100%{transform:translate(0,0)}25%{transform:translate(-50px,-20px)}50%{transform:translate(30px,-30px)}75%{transform:translate(60px,-6px)}}
 @keyframes walk2{0%,100%{transform:translate(0,0)}25%{transform:translate(-70px,8px)}50%{transform:translate(-120px,-10px)}75%{transform:translate(-40px,-22px)}}
 @keyframes walk3{0%,100%{transform:translate(0,0)}25%{transform:translate(50px,30px)}50%{transform:translate(-40px,34px)}75%{transform:translate(-90px,10px)}}
+/* 컴퓨터처럼 넓은 화면에서는 휴대폰 폭으로 가운데에 */
+@media (min-width:520px){
+  html{background:#E3DED3}
+  #app{max-width:440px;margin:0 auto;background:var(--cream);box-shadow:0 0 0 2px var(--ink);min-height:100dvh;position:relative}
+  .bottom,.sheet,.toast{left:calc(50% - 220px);right:calc(50% - 220px)}
+  .toast{left:calc(50% - 196px);right:calc(50% - 196px)}
+  .menu{right:calc(50% - 196px)}
+}
+#app{overflow-x:hidden}
