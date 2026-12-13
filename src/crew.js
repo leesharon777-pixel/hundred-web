@@ -9,7 +9,7 @@ import { signal } from '@preact/signals'
 import { challenges, records, prefs, setPref, roundRecords, total, goal, isoDay, dayOf, today, cumulative, TIERS, TIER_NAMES, fmt } from './store.js'
 
 const app = initializeApp({
-  apiKey: 'AIzaSyDbtLDGIbNKJdcWAak-y5abjjDn2OWMqQI',
+  apiKey: 'AIzaSyBHhkt-2hak9Q-9EMqlFh5ZwrvHpimWE2M',
   authDomain: 'hundred-challenge.firebaseapp.com',
   projectId: 'hundred-challenge',
   storageBucket: 'hundred-challenge.firebasestorage.app',
