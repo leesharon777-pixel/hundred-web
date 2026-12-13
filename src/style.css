@@ -9,7 +9,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'A2z',-apple-system,sans-serif;font-size:15px;
   -webkit-text-size-adjust:100%;overscroll-behavior:none}
-body{min-height:100dvh}
+body{min-height:100dvh;word-break:keep-all;overflow-wrap:anywhere}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .h{font-family:'Hanbit',sans-serif;font-weight:400;line-height:1.25;margin:0}

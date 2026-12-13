@@ -6,7 +6,7 @@ import { Home } from './home.jsx'
 import { NewChallenge } from './new.jsx'
 import { RecordScreen } from './record.jsx'
 import { Detail } from './detail.jsx'
-import { Crew } from './crewui.jsx'
+import { Crew, LookPicker } from './crewui.jsx'
 
 function App() {
   const [msg, setMsg] = useState(null)
@@ -18,6 +18,9 @@ function App() {
   else if (r[0] === 'c') screen = <Detail cid={r[1]} key={r[1]} />
   else if (r[0] === 'rec') screen = <RecordScreen cid={r[1]} rid={r[2]} toast={toast} key={route.value} />
   else if (r[0] === 'crew') screen = <Crew toast={toast} />
+  // 자동 QA 전용: 서버 없이 모양 고르기 창만 띄운다
+  else if (r[0] === 'qa-look') screen = <div class="screen"><div class="page" style="padding-top:24px"><LookPicker uid="me" onDone={() => {}}
+    members={[{ uid: 'me', name: '나', look: 'rc' }, { uid: 'a', name: '지윤', look: 'bs' }, { uid: 'b', name: '민수', look: 'yt' }, { uid: 'c', name: '현영', look: 'kc' }]} /></div></div>
   else screen = <Home toast={toast} />
   return <>{screen}{msg && <div class="toast" role="status">{msg}</div>}</>
 }

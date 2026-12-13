@@ -49,6 +49,9 @@ export const dropRoom = (id) => {
 }
 export const myName = () => prefs.value.crewName || ''
 export const myLook = () => prefs.value.crewLook || 'rc'
+export const myFace = () => prefs.value.crewFace || 'smile'
+/** 모양을 바꾸면 초대 코드 미리보기의 이름·모양도 맞춘다 */
+export async function updateCode(code, names, looks) { if (code) await updateDoc(doc(fs, 'codes', code), { names, looks }) }
 /** 방마다 공개한 도전. 예전엔 방이 하나라 shared 하나였다 */
 export const sharedFor = (rid) => new Set((prefs.value.sharedBy || {})[rid] || prefs.value.shared || [])
 export const setShared = (rid, ids) => setPref('sharedBy', { ...(prefs.value.sharedBy || {}), [rid]: [...ids] })
@@ -95,7 +98,7 @@ export async function leave(rid) {
 }
 export async function saveMe(rid, m) {
   const u = await signIn()
-  await setDoc(doc(fs, 'rooms', rid, 'members', u), { name: m.name, look: m.look, stampDay: m.stampDay || '', challenges: m.challenges || [] })
+  await setDoc(doc(fs, 'rooms', rid, 'members', u), { name: m.name, look: m.look, face: m.face || 'smile', stampDay: m.stampDay || '', challenges: m.challenges || [] })
 }
 export async function addPost(rid, p) {
   const u = await signIn()
@@ -125,7 +128,7 @@ export async function syncMe(stamped = false) {
   await Promise.all(rooms.value.map((rid) => {
     const sh = sharedFor(rid)
     const chs = actives.filter((c) => sh.has(c.id)).map((c) => ({ id: c.id, name: c.name, n: total(roundRecords(c)), goal: goal(c) }))
-    return saveMe(rid, { name: myName(), look: myLook(), stampDay: day, challenges: chs }).catch(() => {})
+    return saveMe(rid, { name: myName(), look: myLook(), face: myFace(), stampDay: day, challenges: chs }).catch(() => {})
   }))
 }
 

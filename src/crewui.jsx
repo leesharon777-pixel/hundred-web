@@ -1,24 +1,41 @@
 import { useState, useEffect } from 'preact/hooks'
 import { challenges, setPref, prefs, isoDay, fmt } from './store.js'
 import {
-  LOOKS, look, CHEERS, CHEERS_NOT, me, signIn, roomId, rooms, setRoom, dropRoom, myName, myLook, shared, setShared, sharedFor, createRoom, preview, join, leave, watchRoom, watchMembers,
+  LOOKS, look, CHEERS, CHEERS_NOT, me, signIn, roomId, rooms, setRoom, dropRoom, myName, myLook, myFace, updateCode, shared, setShared, sharedFor, createRoom, preview, join, leave, watchRoom, watchMembers,
   watchPosts, syncMe, addPost, MAX_ROOMS,
 } from './crew.js'
 import { TopBar, Dots, Sheet, col } from './ui.jsx'
 import { back } from './nav.js'
 
 /** 방에서 쓰는 캐릭터. 오늘 도장 찍은 친구는 모자를 쓴다 */
-export function Figure({ id, size = 56, hat = false }) {
-  const l = look(id); const f = col(l.color); const eye = l.color === 'black' || l.color === 'blue' ? '#F2EFE8' : '#111'
+/** 표정. 좌표는 60×60 몸 기준이고 안드로이드·시안과 같다 */
+export const FACES = [['smile', '웃음'], ['joy', '신남'], ['sleepy', '졸림'], ['brave', '씩씩'], ['wink', '윙크']]
+export const faceName = (id) => (FACES.find((f) => f[0] === id) || FACES[0])[1]
+function Face({ f, ey, c }) {
+  const ln = (x1, y1, x2, y2) => <path d={`M${x1} ${y1} L${x2} ${y2}`} stroke={c} stroke-width="2.4" stroke-linecap="round" />
+  const dot = (x) => <circle cx={x} cy={ey} r="2.6" fill={c} />
+  const happy = (x) => <path d={`M${x - 3.5} ${ey + 1.5} q3.5 -5 7 0`} fill="none" stroke={c} stroke-width="2.4" stroke-linecap="round" />
+  const smile = <path d={`M25 ${ey + 5} q5 4.5 10 0`} fill="none" stroke={c} stroke-width="2.2" stroke-linecap="round" />
+  if (f === 'joy') return <>{happy(24)}{happy(36)}<path d={`M24.5 ${ey + 5} h11 q0 6 -5.5 6 q-5.5 0 -5.5 -6 z`} fill={c} /></>
+  if (f === 'sleepy') return <>{ln(21, ey, 27, ey)}{ln(33, ey, 39, ey)}<circle cx="30" cy={ey + 7} r="2.2" fill="none" stroke={c} stroke-width="2" /></>
+  if (f === 'brave') return <>{dot(24)}{dot(36)}{ln(20.5, ey - 6, 27, ey - 4)}{ln(39.5, ey - 6, 33, ey - 4)}{ln(26, ey + 7, 34, ey + 7)}</>
+  if (f === 'wink') return <>{dot(24)}{happy(36)}{smile}</>
+  return <>{dot(24)}{dot(36)}{smile}</>
+}
+
+export function Figure({ id, size = 56, hat = false, face = 'smile', dim = false }) {
+  const l = look(id); const f = col(l.color)
+  // 파란색·검정색 몸은 눈과 입을 밝게 해야 잘 보인다
+  const c = l.color === 'black' || l.color === 'blue' ? '#F2EFE8' : '#111'
+  const ey = l.kind === 'tri' ? 40 : 27; const top = l.kind === 'square' ? 9 : 4
   return (
-    <svg width={size} height={size * 1.25} viewBox="0 0 56 70" style="overflow:visible" aria-hidden="true">
-      <ellipse cx="28" cy="68" rx="20" ry="3.5" fill="#111" opacity=".18" />
-      {l.kind === 'square' ? <rect x="7" y="20" width="42" height="46" fill={f} stroke="#111" stroke-width="3" />
-        : l.kind === 'tri' ? <polygon points="28,12 54,66 2,66" fill={f} stroke="#111" stroke-width="3" stroke-linejoin="round" />
-          : <circle cx="28" cy="44" r="22" fill={f} stroke="#111" stroke-width="3" />}
-      <circle cx="22" cy={l.kind === 'tri' ? 50 : 42} r="2.6" fill={eye} /><circle cx="34" cy={l.kind === 'tri' ? 50 : 42} r="2.6" fill={eye} />
-      <path d={`M23 ${l.kind === 'tri' ? 57 : 50} q5 4 10 0`} fill="none" stroke={eye} stroke-width="2.2" stroke-linecap="round" />
-      {hat && <g transform={`translate(0 ${l.kind === 'tri' ? -8 : l.kind === 'square' ? 0 : 0})`}>
+    <svg width={size} height={size * 82 / 60} viewBox="0 -18 60 82" style={`overflow:visible${dim ? ';opacity:.3' : ''}`} aria-hidden="true">
+      <ellipse cx="30" cy="59" rx="24" ry="4" fill="#111" opacity=".18" />
+      {l.kind === 'square' ? <rect x="7" y="9" width="46" height="46" fill={f} stroke="#111" stroke-width="3" />
+        : l.kind === 'tri' ? <polygon points="30,4 58,56 2,56" fill={f} stroke="#111" stroke-width="3" stroke-linejoin="round" />
+          : <circle cx="30" cy="30" r="26" fill={f} stroke="#111" stroke-width="3" />}
+      <Face f={face} ey={ey} c={c} />
+      {hat && <g transform={`translate(2 ${top - 19})`}>
         <rect x="16" y="14" width="24" height="5" fill="#111" /><rect x="20" y="0" width="16" height="15" fill="#111" /><rect x="20" y="9" width="16" height="3" fill="#E23D28" />
       </g>}
     </svg>
@@ -73,7 +90,7 @@ function RoomCard({ rid }) {
         <svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#111" stroke-width="2.5" /></svg>
       </div>
       <div class="row" style="margin-top:10px">
-        <span class="row" style="gap:0">{members.slice(0, 6).map((m) => <span style="margin-right:-4px"><Figure id={m.look} size={20} hat={m.stampDay === isoDay()} /></span>)}</span>
+        <span class="row" style="gap:0">{members.slice(0, 6).map((m) => <span style="margin-right:-4px"><Figure id={m.look} face={m.face} size={20} hat={m.stampDay === isoDay()} /></span>)}</span>
         <span style="flex:1" />
         {stampedN > 0 ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 {stampedN}명 찍음</span> : <span class="t12 muted">아직 아무도 안 찍었어요</span>}
       </div>
@@ -267,7 +284,7 @@ function Room({ toast }) {
             <button key={m.uid} onClick={() => setWho(m.uid)} aria-label={`${m.name}${stamped(m) ? ', 오늘 도장 찍음' : ''}`}
               style={`position:absolute;left:${x + dx - 30}px;top:${y - 90}px;width:60px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;animation:walk${i % 4} ${16 + i}s ease-in-out ${-i * 3}s infinite`}>
               {bubble[m.uid] && <span class="t12 b" style="position:absolute;bottom:100%;margin-bottom:4px;white-space:nowrap;background:#fff;color:#111;border:2px solid #111;padding:4px 8px;border-radius:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis">{bubble[m.uid]}</span>}
-              <Figure id={m.look} size={48} hat={stamped(m)} />
+              <Figure id={m.look} face={m.face} size={48} hat={stamped(m)} />
               <span class="t12 b" style={`margin-top:2px;height:22px;padding:0 8px;border:1.5px solid #111;border-radius:11px;background:${m.uid === uid ? 'var(--yellow)' : '#F2EFE8'};color:#111;line-height:19px;white-space:nowrap`}>{m.uid === uid ? '나' : m.name}</span>
             </button>
           )
@@ -284,7 +301,7 @@ function Room({ toast }) {
             return (
               <div class="card shadow" style="padding:14px 16px">
                 <div class="row" style="gap:10px">
-                  <Figure id={m.look} size={22} />
+                  <Figure id={m.look} face={m.face} size={22} />
                   <span class="b" style="flex:1">{m.uid === uid ? '나' : m.name}</span>
                   {stamped(m) ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 찍음</span> : <span class="t12 muted">아직</span>}
                 </div>
@@ -303,6 +320,7 @@ function Room({ toast }) {
       </div>
 
       {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" style="color:#111">
+        <button onClick={() => { setMenu(false); setSheet('look') }}>내 모양 바꾸기</button>
         <button onClick={() => { setMenu(false); setPicked(shared()); setSheet('share') }}>공개 도전 바꾸기</button>
         <button onClick={() => { setMenu(false); invite() }}>친구 초대</button>
         <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('leave') }}>방 나가기</button>
@@ -310,8 +328,11 @@ function Room({ toast }) {
 
       <Sheet open={!!target} onClose={() => setWho(null)}>
         {target && <div style="color:#111">
-          <div class="row" style="gap:12px"><Figure id={target.look} size={40} hat={stamped(target)} /><div><div class="h" style="font-size:24px">{target.uid === uid ? '나' : target.name}</div><div class="t13 soft">{stamped(target) ? '오늘 도장을 찍었어요' : '아직 오늘 도장 전이에요'}</div></div></div>
+          <div class="row" style="gap:12px"><Figure id={target.look} face={target.face} size={40} hat={stamped(target)} /><div><div class="h" style="font-size:24px">{target.uid === uid ? '나' : target.name}</div><div class="t13 soft">{stamped(target) ? '오늘 도장을 찍었어요' : '아직 오늘 도장 전이에요'}</div></div></div>
           {(target.challenges || []).map((c) => <div class="row t14" style="justify-content:space-between;margin-top:12px"><span>{c.name}</span><span class="h">{fmt(c.n)}/{c.goal}</span></div>)}
+          {target.uid === uid && <div class="row" style="gap:10px;margin-top:20px">
+            <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setSheet('look') }}>내 모양 바꾸기</button>
+            <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setPicked(shared()); setSheet('share') }}>공개 도전 바꾸기</button></div>}
           {target.uid !== uid && <div class="chips" style="margin-top:20px">{(stamped(target) ? CHEERS.map((x) => x[1]) : CHEERS_NOT).map((l) => <button class="chip" style="flex:1" onClick={() => cheer(target, l)}>{l}</button>)}</div>}
         </div>}
       </Sheet>
@@ -321,6 +342,13 @@ function Room({ toast }) {
           <div class="h card shadow" style="margin-top:16px;height:84px;display:flex;align-items:center;justify-content:center;font-size:40px;letter-spacing:.16em;background:var(--yellow)">{room?.code}</div>
           <button class="btn" style="margin-top:20px" onClick={copy}>코드 복사하기</button>
           {navigator.share && <button class="btn white" style="margin-top:12px" onClick={share}>카톡 등으로 보내기</button>}</div>
+      </Sheet>
+      <Sheet open={sheet === 'look'} onClose={() => setSheet(null)}>
+        {sheet === 'look' && <LookPicker members={members} uid={uid} onDone={(lk, fc) => {
+          setPref('crewLook', lk); setPref('crewFace', fc); setSheet(null); toast('모양을 바꿨어요')
+          const all = [...members.filter((m) => m.uid !== uid).map((m) => [m.name, m.look]), [myName(), lk]]
+          syncMe().catch(() => {}); updateCode(room?.code, all.map((x) => x[0]), all.map((x) => x[1])).catch(() => {})
+        }} />}
       </Sheet>
       <Sheet open={sheet === 'share'} onClose={() => setSheet(null)}>
         <div style="color:#111"><h2 class="h" style="font-size:24px">공개 도전 바꾸기</h2>
@@ -333,6 +361,35 @@ function Room({ toast }) {
           <button class="btn" onClick={async () => { try { await leave(rid) } catch {} dropRoom(rid); setSheet(null) }}>나가기</button>
           <button class="ghost" onClick={() => setSheet(null)}>그대로 있기</button></div>
       </Sheet>
+    </div>
+  )
+}
+
+/* ───────── 내 모양과 표정 바꾸기 ───────── */
+export function LookPicker({ members, uid, onDone }) {
+  const [lk, setLk] = useState(myLook()); const [fc, setFc] = useState(myFace())
+  const takenBy = Object.fromEntries(members.filter((m) => m.uid !== uid).map((m) => [m.look, m.name]))
+  const cell = (on, dis) => `height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid ${dis ? '#ccc' : '#111'};background:${on ? 'var(--yellow)' : '#fff'};${on ? 'box-shadow:3px 3px 0 #111;' : ''}color:${dis ? '#999' : '#111'}`
+  return (
+    <div style="color:#111">
+      <div class="row" style="gap:12px;align-items:center">
+        <div style="flex:1"><h2 class="h" style="font-size:24px;margin:0">내 모양 바꾸기</h2>
+          <p class="t13 soft" style="margin:4px 0 0;line-height:1.5">들어가 있는 모든 방에서 이 모양으로 보여요.</p></div>
+        <div style="width:84px;height:92px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #111"><Figure id={lk} face={fc} size={54} /></div>
+      </div>
+      <div class="t13 b" style="margin-top:18px">모양</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+        {LOOKS.map((l) => { const owner = takenBy[l.id]; const on = l.id === lk
+          return <button disabled={!!owner} aria-pressed={on} aria-label={owner ? `${l.label}, ${owner}가 쓰는 중` : l.label} onClick={() => setLk(l.id)} style={cell(on, !!owner)}>
+            <Figure id={l.id} face={fc} size={34} dim={!!owner} /><span class="t12 b">{owner || l.label}</span></button> })}
+      </div>
+      {Object.keys(takenBy).length > 0 && <div class="t12 soft" style="margin-top:8px">흐린 모양은 이 방 친구가 쓰고 있어요.</div>}
+      <div class="t13 b" style="margin-top:16px">표정</div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        {FACES.map(([id, name]) => { const on = id === fc
+          return <button aria-pressed={on} onClick={() => setFc(id)} style={cell(on, false) + ';flex:1;height:76px;min-width:0'}><Figure id={lk} face={id} size={28} /><span class="t12 b">{name}</span></button> })}
+      </div>
+      <button class="btn" style="margin-top:20px" onClick={() => onDone(lk, fc)}>바꾸기</button>
     </div>
   )
 }
