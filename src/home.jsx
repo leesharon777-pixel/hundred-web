@@ -1,5 +1,5 @@
 import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, addRecord, today, dayOf, dateLabel, weekday } from './store.js'
-import { onRecord, roomId } from './crew.js'
+import { onRecord, rooms } from './crew.js'
 import { Emblem, Num, col } from './ui.jsx'
 import { go } from './nav.js'
 
@@ -45,7 +45,7 @@ export function Home({ toast }) {
 
         <button class="card shadow row" style="width:100%;margin-top:24px;padding:16px;background:var(--yellow);gap:12px;text-align:left" onClick={() => go('crew')}>
           <span style="display:flex"><Emblem shape="circle" color="red" size={20} stroke={2} /><span style="margin-left:-6px"><Emblem shape="square" color="blue" size={20} stroke={2} /></span></span>
-          <span class="h" style="flex:1;font-size:19px">{roomId.value ? '친구 방 들어가기' : '친구랑 같이 하기'}</span>
+          <span class="h" style="flex:1;font-size:19px">{rooms.value.length > 1 ? `친구 방 ${rooms.value.length}개` : rooms.value.length ? '친구 방 들어가기' : '친구랑 같이 하기'}</span>
           <span class="t12 b">열기</span>
         </button>
       </div>

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'preact/hooks'
 import { challenges, setPref, prefs, isoDay, fmt } from './store.js'
 import {
-  LOOKS, look, CHEERS, CHEERS_NOT, me, signIn, roomId, setRoom, myName, myLook, shared, createRoom, preview, join, leave, watchRoom, watchMembers,
-  watchPosts, syncMe, addPost,
+  LOOKS, look, CHEERS, CHEERS_NOT, me, signIn, roomId, rooms, setRoom, dropRoom, myName, myLook, shared, setShared, sharedFor, createRoom, preview, join, leave, watchRoom, watchMembers,
+  watchPosts, syncMe, addPost, MAX_ROOMS,
 } from './crew.js'
 import { TopBar, Dots, Sheet, col } from './ui.jsx'
 import { back } from './nav.js'
@@ -26,13 +26,66 @@ export function Figure({ id, size = 56, hat = false }) {
 }
 
 export function Crew({ toast }) {
-  return roomId.value ? <Room toast={toast} /> : <Join />
+  const [joining, setJoining] = useState(0)
+  useEffect(() => setJoining(0), [roomId.value])
+  if (roomId.value) return <Room key={roomId.value} toast={toast} />
+  if (!rooms.value.length) return <Join />
+  if (joining) return <Join start={joining === 1 ? 2 : 1} making0={joining === 1} onExit={() => setJoining(0)} />
+  return <RoomList onMake={() => setJoining(1)} onCode={() => setJoining(2)} />
+}
+
+/* ───────── 내 친구 방 목록 ───────── */
+function RoomList({ onMake, onCode }) {
+  const full = rooms.value.length >= MAX_ROOMS
+  useEffect(() => { signIn().catch(() => {}) }, [])
+  return (
+    <div class="screen">
+      <div class="deco" style="right:-60px;top:-50px;width:170px;height:170px;border-radius:50%;background:var(--yellow)" />
+      <div class="layer">
+        <TopBar onBack={back} title="내 친구 방" />
+        <div class="page scroll">
+          <p class="t14 soft" style="line-height:1.6;margin:4px 0 0">도장은 모든 방에 같이 찍혀요.<br />방마다 보여 줄 도전은 따로 고를 수 있어요.</p>
+          <div style="display:flex;flex-direction:column;gap:14px;margin-top:20px;padding-bottom:120px">{rooms.value.map((rid) => <RoomCard rid={rid} key={rid} />)}</div>
+        </div>
+      </div>
+      <div class="bottom" style="display:flex;flex-direction:column;gap:12px">
+        {full && <div class="t13 soft" style="text-align:center">방은 {MAX_ROOMS}개까지 들어갈 수 있어요. 하나를 나가면 새로 들어갈 수 있어요.</div>}
+        <button class="btn" disabled={full} onClick={onMake}>방 만들기</button>
+        <button class="btn white" disabled={full} onClick={onCode}>초대 코드로 들어가기</button>
+      </div>
+    </div>
+  )
+}
+
+function RoomCard({ rid }) {
+  const [room, setR] = useState(null); const [members, setM] = useState([]); const [posts, setP] = useState([])
+  useEffect(() => { const a = watchRoom(rid, setR); const b = watchMembers(rid, setM); const c = watchPosts(rid, setP); return () => { a(); b(); c() } }, [rid])
+  const uid = me.value
+  const stampedN = members.filter((m) => m.stampDay === isoDay()).length
+  const cheers = posts.filter((p) => p.type === 'cheer' && p.to === uid && Date.now() - p.at < 864e5).length
+  const mine = members.find((m) => m.uid === uid)?.challenges || []
+  return (
+    <button class="card shadow" style="padding:16px;text-align:left;width:100%" onClick={() => setRoom(rid)}>
+      <div class="row" style="gap:8px">
+        <span class="h" style="font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{room?.name || (room === null ? '사라진 방' : '')}</span>
+        {cheers > 0 && <span class="t12 b" style="color:#fff;background:var(--red);border-radius:9px;padding:1px 7px">응원 {cheers}</span>}
+        <span style="flex:1" /><span class="t12">{members.length}명</span>
+        <svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#111" stroke-width="2.5" /></svg>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="row" style="gap:0">{members.slice(0, 6).map((m) => <span style="margin-right:-4px"><Figure id={m.look} size={20} hat={m.stampDay === isoDay()} /></span>)}</span>
+        <span style="flex:1" />
+        {stampedN > 0 ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 {stampedN}명 찍음</span> : <span class="t12 muted">아직 아무도 안 찍었어요</span>}
+      </div>
+      <div class="t12 soft" style="margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{mine.length ? '내가 공개한 도전: ' + mine.map((c) => c.name).join(', ') : '공개한 도전이 없어요'}</div>
+    </button>
+  )
 }
 
 /* ───────── 방 만들기, 들어가기 ───────── */
-function Join() {
-  const [step, setStep] = useState(0)
-  const [making, setMaking] = useState(false)
+function Join({ start = 0, making0 = false, onExit }) {
+  const [step, setStep] = useState(start)
+  const [making, setMaking] = useState(making0)
   const [code, setCode] = useState('')
   const [found, setFound] = useState(null)
   const [name, setName] = useState(myName())
@@ -55,11 +108,11 @@ function Join() {
 
   const finish = async () => {
     setBusy(true); setErr(null)
-    setPref('crewName', name.trim()); setPref('crewLook', lk); setPref('shared', [...picked])
+    setPref('crewName', name.trim()); setPref('crewLook', lk)
     try {
       const m = { name: name.trim(), look: lk, stampDay: '' }
       const id = making ? await createRoom(roomName.trim(), m) : (await join(found, m), found.roomId)
-      setRoom(id); syncMe()
+      setShared(id, picked); setRoom(id); syncMe()
     } catch { setErr('연결이 잘 안 돼요. 인터넷을 확인하고 다시 눌러 주세요.') }
     setBusy(false)
   }
@@ -67,7 +120,7 @@ function Join() {
 
   return (
     <div class="screen">
-      <TopBar onBack={() => (step > 0 ? setStep(step === 2 && making ? 0 : step - 1) : back())} right={dots} />
+      <TopBar onBack={() => (step === start && onExit ? onExit() : step > 0 ? setStep(step === 2 && making ? 0 : step - 1) : back())} right={dots} />
       {step === 0 && <div class="page" style="padding-top:24px">
         <div style="position:relative;height:190px" aria-hidden="true">
           <svg style="position:absolute;left:0;right:0;bottom:0" width="100%" height="80" viewBox="0 0 342 80" preserveAspectRatio="none">
@@ -186,13 +239,13 @@ function Room({ toast }) {
   const invite = () => setSheet('invite')
   const share = async () => { try { await navigator.share({ text: inviteText() }) } catch {} }
   const copy = async () => { try { await navigator.clipboard.writeText(room?.code || ''); toast('초대 코드를 복사했어요') } catch {} }
-  if (room === null) return <div class="screen"><TopBar onBack={back} /><div class="page"><p class="t14">이 방을 찾을 수 없어요.</p><button class="btn" onClick={() => setRoom(null)}>다른 방 들어가기</button></div></div>
+  if (room === null) return <div class="screen"><TopBar onBack={() => setRoom(null)} /><div class="page"><p class="t14">이 방을 찾을 수 없어요. 방이 없어졌거나 나간 방이에요.</p><button class="btn" onClick={() => dropRoom(rid)}>목록에서 빼기</button></div></div>
 
   const th = day ? { wall: '#F2EFE8', floor: '#E3DED3', win: '#9CC3F0', ink: '#111' } : { wall: '#1B1F3A', floor: '#2A2440', win: '#0F1430', ink: '#F2EFE8' }
   return (
     <div class="screen" style={`background:${th.wall};color:${th.ink}`}>
       <div class="bar">
-        <button class="icon-btn" aria-label="뒤로" onClick={back}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={th.ink} stroke-width="2.5"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button class="icon-btn" aria-label="뒤로" onClick={() => setRoom(null)}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={th.ink} stroke-width="2.5"><path d="M15 5l-7 7 7 7" /></svg></button>
         <div style="flex:1;min-width:0"><div class="t12">친구 방, {members.length}명</div><div class="h" style="font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{room?.name || ''}</div></div>
         <button class="chip" style="height:40px;border-radius:20px;background:var(--yellow);box-shadow:3px 3px 0 #111;color:#111" onClick={invite}>친구 초대</button>
         <button class="icon-btn" aria-label="메뉴" onClick={() => setMenu(true)}><svg width="24" height="24" viewBox="0 0 24 24" fill={th.ink}><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg></button>
@@ -272,12 +325,12 @@ function Room({ toast }) {
       <Sheet open={sheet === 'share'} onClose={() => setSheet(null)}>
         <div style="color:#111"><h2 class="h" style="font-size:24px">공개 도전 바꾸기</h2>
           <SharePicker items={challenges.value.filter((c) => c.status === 'active')} picked={picked} onChange={setPicked} />
-          <button class="btn" style="margin-top:16px" onClick={() => { setPref('shared', [...picked]); syncMe(); setSheet(null) }}>바꾸기</button></div>
+          <button class="btn" style="margin-top:16px" onClick={() => { setShared(rid, picked); syncMe(); setSheet(null) }}>바꾸기</button></div>
       </Sheet>
       <Sheet open={sheet === 'leave'} onClose={() => setSheet(null)}>
         <div style="color:#111"><h2 class="h" style="font-size:24px">이 방에서 나갈까요?</h2>
           <p class="t14 soft" style="line-height:1.5;margin:8px 0 16px">내 도전과 기록은 그대로 남아요. 초대 코드가 있으면 다시 들어올 수 있어요.</p>
-          <button class="btn" onClick={async () => { try { await leave(rid) } catch {} setRoom(null); setSheet(null) }}>나가기</button>
+          <button class="btn" onClick={async () => { try { await leave(rid) } catch {} dropRoom(rid); setSheet(null) }}>나가기</button>
           <button class="ghost" onClick={() => setSheet(null)}>그대로 있기</button></div>
       </Sheet>
     </div>

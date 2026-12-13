@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { challenges, records, roundRecords, total, addRecord, updateRecord, autoFull, parseRule, dateLabel, fmt, today, dayOf } from './store.js'
-import { onRecord, roomId, shared } from './crew.js'
+import { onRecord, inRoomWith } from './crew.js'
 import { TopBar, Stepper, col } from './ui.jsx'
 import { back } from './nav.js'
 
@@ -29,7 +29,7 @@ export function RecordScreen({ cid, rid, toast }) {
   const ordinal = recs.filter((r) => r.at <= whenMs && r.id !== existing?.id).length + 1
   const rd = parseRule(c.rule, { n: 0, u: '직접' })
   const have = rd.u === '분' ? minutes : rd.u === c.unit ? amount : null
-  const inRoom = !existing && dayBack === 0 && roomId.value && shared().has(c.id)
+  const inRoom = !existing && dayBack === 0 && inRoomWith(c)
 
   const save = () => {
     const r = { cid: c.id, round: c.round, at: whenMs, full: isFull, amount: c.trackAmount ? amount : null, minutes: c.trackTime ? minutes : null, memo: memo.trim(), cond }

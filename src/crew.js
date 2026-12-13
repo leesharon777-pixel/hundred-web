@@ -33,11 +33,26 @@ export const me = signal(null)
 onAuthStateChanged(auth, (u) => { me.value = u ? u.uid : null })
 export async function signIn() { return auth.currentUser?.uid || (await signInAnonymously(auth)).user.uid }
 
+export const MAX_ROOMS = 5
+/** 지금 열어 본 방 */
 export const roomId = signal(prefs.value.roomId || null)
-export const setRoom = (id) => { setPref('roomId', id); roomId.value = id }
+/** 들어가 있는 방 전부 */
+export const rooms = signal(prefs.value.rooms || (prefs.value.roomId ? [prefs.value.roomId] : []))
+export const setRoom = (id) => {
+  setPref('roomId', id); roomId.value = id
+  if (id && !rooms.value.includes(id)) { rooms.value = [...rooms.value, id]; setPref('rooms', rooms.value) }
+}
+export const dropRoom = (id) => {
+  rooms.value = rooms.value.filter((r) => r !== id); setPref('rooms', rooms.value)
+  const sb = { ...(prefs.value.sharedBy || {}) }; delete sb[id]; setPref('sharedBy', sb)
+  if (roomId.value === id) { setPref('roomId', null); roomId.value = null }
+}
 export const myName = () => prefs.value.crewName || ''
 export const myLook = () => prefs.value.crewLook || 'rc'
-export const shared = () => new Set(prefs.value.shared || [])
+/** 방마다 공개한 도전. 예전엔 방이 하나라 shared 하나였다 */
+export const sharedFor = (rid) => new Set((prefs.value.sharedBy || {})[rid] || prefs.value.shared || [])
+export const setShared = (rid, ids) => setPref('sharedBy', { ...(prefs.value.sharedBy || {}), [rid]: [...ids] })
+export const shared = () => (roomId.value ? sharedFor(roomId.value) : new Set(prefs.value.shared || []))
 
 const newCode = () => { const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({ length: 6 }, () => abc[Math.floor(Math.random() * abc.length)]).join('') }
 
@@ -100,28 +115,34 @@ export async function findMyRoom() {
   return q.docs[0]?.id || null
 }
 
-/** 공개한 도전과 오늘 도장을 서버의 내 자리에 맞춘다 */
+/** 공개한 도전과 오늘 도장을 들어가 있는 모든 방의 내 자리에 맞춘다 */
 export async function syncMe(stamped = false) {
-  const rid = roomId.value; if (!rid) return
-  const sh = shared()
-  const chs = challenges.value.filter((c) => sh.has(c.id) && c.status === 'active')
-    .map((c) => ({ id: c.id, name: c.name, n: total(roundRecords(c)), goal: goal(c) }))
+  if (!rooms.value.length) return
+  const actives = challenges.value.filter((c) => c.status === 'active')
   const todayAny = stamped || records.value.some((r) => dayOf(r.at) === today())
   const day = todayAny ? isoDay() : prefs.value.stampDay || ''
   setPref('stampDay', day)
-  await saveMe(rid, { name: myName(), look: myLook(), stampDay: day, challenges: chs })
+  await Promise.all(rooms.value.map((rid) => {
+    const sh = sharedFor(rid)
+    const chs = actives.filter((c) => sh.has(c.id)).map((c) => ({ id: c.id, name: c.name, n: total(roundRecords(c)), goal: goal(c) }))
+    return saveMe(rid, { name: myName(), look: myLook(), stampDay: day, challenges: chs }).catch(() => {})
+  }))
 }
 
-/** 도장을 찍었을 때. 공개한 도전이면 방에도 알린다 */
+/** 도장을 찍었을 때. 그 도전을 공개한 방마다 알린다 */
 export async function onRecord(c, after, before, line) {
-  const rid = roomId.value; if (!rid) return
+  if (!rooms.value.length) return
   try {
     await syncMe(true)
-    if (!shared().has(c.id)) return
     const g = goal(c)
-    await addPost(rid, { type: 'record', ch: c.name, n: after, goal: g, line: (line || '').trim() })
     const cumAfter = cumulative(c.id); const cumBefore = cumAfter - (after - before)
     const ti = TIERS.findIndex((t) => cumBefore < t && cumAfter >= t)
-    if (ti >= 0) await addPost(rid, { type: 'badge', at: Date.now() + 1, ch: c.name, n: cumAfter, goal: g, title: `${TIER_NAMES[ti]} 배지를 땄어요`, label: fmt(TIERS[ti]) })
+    for (const rid of rooms.value.filter((r) => sharedFor(r).has(c.id))) {
+      try {
+        await addPost(rid, { type: 'record', ch: c.name, n: after, goal: g, line: (line || '').trim() })
+        if (ti >= 0) await addPost(rid, { type: 'badge', at: Date.now() + 1, ch: c.name, n: cumAfter, goal: g, title: `${TIER_NAMES[ti]} 배지를 땄어요`, label: fmt(TIERS[ti]) })
+      } catch {}
+    }
   } catch {}
 }
+export const inRoomWith = (c) => rooms.value.some((r) => sharedFor(r).has(c.id))
