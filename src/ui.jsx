@@ -81,16 +81,12 @@ export function Choice({ on, title, sub, onClick, children }) {
   )
 }
 
-export function Stepper({ value, unit, onChange, step = 1, min = 0, onUnit }) {
+export function Stepper({ value, unit, onChange, step = 1, min = 0 }) {
   return (
-    <div class="row" style="gap:10px">
-      <div class="step" style="flex:1">
-        <button aria-label="줄이기" onClick={() => onChange(Math.max(min, (value || 0) - step))}>−</button>
-        <span class="v h" style="font-size:34px">{value || 0}</span>
-        <button aria-label="늘리기" onClick={() => onChange((value || 0) + step)}>+</button>
-      </div>
-      {onUnit ? <button class="chip" style="height:44px;padding:0 10px;font-size:16px" aria-label={`단위 ${unit || '없음'}, 눌러서 바꾸기`} onClick={onUnit}>{unit || '단위'} ▾</button>
-        : unit && <span class="h" style="font-size:22px">{unit}</span>}
+    <div class="step">
+      <button aria-label="줄이기" onClick={() => onChange(Math.max(min, (value || 0) - step))}>−</button>
+      <span class="v" style="display:flex;align-items:baseline;justify-content:center;gap:6px"><span class="h" style="font-size:34px">{value || 0}</span>{unit && <span class="b" style="font-size:15px">{unit}</span>}</span>
+      <button aria-label="늘리기" onClick={() => onChange((value || 0) + step)}>+</button>
     </div>
   )
 }

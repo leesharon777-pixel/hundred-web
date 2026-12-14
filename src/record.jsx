@@ -62,7 +62,9 @@ export function RecordScreen({ cid, rid, toast }) {
               <div class="t13" style="margin-top:6px;line-height:1.55">반 칸이 쌓여요. {rd.n}{rd.u}까지 {rd.n - have}{rd.u} 남았는데, 이것도 충분해요.</div>}
           </div>}
 
-          {c.trackAmount && <div style="margin-top:24px"><div class="label">오늘 {c.unit || '양'}</div><div style="margin-top:8px"><Stepper value={amount} unit={c.unit} onChange={setAmount} onUnit={() => setUnitOpen(true)} /></div></div>}
+          {c.trackAmount && <div style="margin-top:24px"><div class="row" style="justify-content:space-between;align-items:center;height:28px"><div class="label">오늘 {c.unit || '양'}</div>
+            <button class="link" style="width:auto;height:44px;margin-right:-8px;padding:0 8px;font-size:13px" aria-label={`단위 바꾸기, 지금 ${c.unit || '없음'}`} onClick={() => setUnitOpen(true)}>단위 바꾸기</button></div>
+            <div style="margin-top:8px"><Stepper value={amount} unit={c.unit} onChange={setAmount} /></div></div>}
 
           {c.trackTime && <div style="margin-top:24px">
             <div class="label">들인 시간</div>
