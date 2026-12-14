@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
-import { challenges, records, roundRecords, total, addRecord, updateRecord, autoFull, parseRule, dateLabel, fmt, today, dayOf } from './store.js'
+import { challenges, records, updateChallenge, units, roundRecords, total, addRecord, updateRecord, autoFull, parseRule, dateLabel, fmt, today, dayOf } from './store.js'
 import { onRecord, inRoomWith } from './crew.js'
-import { TopBar, Stepper, col } from './ui.jsx'
+import { TopBar, Stepper, Sheet, col } from './ui.jsx'
 import { back } from './nav.js'
 
 export function RecordScreen({ cid, rid, toast }) {
@@ -9,6 +9,7 @@ export function RecordScreen({ cid, rid, toast }) {
   const existing = rid ? records.value.find((r) => r.id === rid) : null
   const [full, setFull] = useState(existing ? existing.full : null)
   const [amount, setAmount] = useState(existing?.amount ?? null)
+  const [unitOpen, setUnitOpen] = useState(false)
   const [minutes, setMinutes] = useState(existing?.minutes ?? null)
   const [memo, setMemo] = useState(existing?.memo || '')
   const [cond, setCond] = useState(existing?.cond ?? null)
@@ -61,7 +62,7 @@ export function RecordScreen({ cid, rid, toast }) {
               <div class="t13" style="margin-top:6px;line-height:1.55">반 칸이 쌓여요. {rd.n}{rd.u}까지 {rd.n - have}{rd.u} 남았는데, 이것도 충분해요.</div>}
           </div>}
 
-          {c.trackAmount && <div style="margin-top:24px"><div class="label">오늘 {c.unit || '양'}</div><div style="margin-top:8px"><Stepper value={amount} unit={c.unit} onChange={setAmount} /></div></div>}
+          {c.trackAmount && <div style="margin-top:24px"><div class="label">오늘 {c.unit || '양'}</div><div style="margin-top:8px"><Stepper value={amount} unit={c.unit} onChange={setAmount} onUnit={() => setUnitOpen(true)} /></div></div>}
 
           {c.trackTime && <div style="margin-top:24px">
             <div class="label">들인 시간</div>
@@ -84,6 +85,32 @@ export function RecordScreen({ cid, rid, toast }) {
         </div>
       </div>
       <div class="bottom"><button class="btn" onClick={save}>{existing ? '고치기' : '도장 찍기'}</button></div>
+      <Sheet open={unitOpen} onClose={() => setUnitOpen(false)}>
+        {unitOpen && <UnitPicker c={c} onDone={(nu) => {
+          // 한 칸의 기준에 예전 단위가 들어 있으면 같이 바꾼다 (예: 10쪽 이상 → 10페이지 이상)
+          const esc = (c.unit || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          const rule = c.unit && c.rule ? c.rule.replace(new RegExp('(\\d+)\\s*' + esc, 'g'), '$1' + nu) : c.rule
+          updateChallenge(c.id, { unit: nu, rule }); setUnitOpen(false)
+        }} />}
+      </Sheet>
+    </div>
+  )
+}
+
+/* ───────── 단위 바꾸기 ───────── */
+export function UnitPicker({ c, onDone }) {
+  const common = [...new Set([...units(c.name), '쪽', '번', '개', '분', 'km'])].slice(0, 8)
+  const [u, setU] = useState(c.unit || ''); const [custom, setCustom] = useState(!!c.unit && !common.includes(c.unit))
+  return (
+    <div>
+      <h2 class="h" style="font-size:24px;margin:0">단위 바꾸기</h2>
+      <p class="t14 soft" style="margin:6px 0 0;line-height:1.5">이 도전의 단위가 바뀌어요. 지난 기록의 숫자는 그대로 둬요.</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+        {common.map((x) => <button class={'chip' + (!custom && u === x ? ' on' : '')} aria-pressed={!custom && u === x} onClick={() => { setCustom(false); setU(x) }}>{x}</button>)}
+      </div>
+      <button class={'chip' + (custom ? ' on' : '')} style="width:100%;margin-top:8px" onClick={() => { setCustom(true); if (common.includes(u)) setU('') }}>직접 쓰기</button>
+      {custom && <input class="field" style="margin-top:10px" maxLength={4} placeholder="예: 페이지" value={u} onInput={(e) => setU(e.currentTarget.value)} />}
+      <button class="btn" style="margin-top:18px" disabled={!u.trim()} onClick={() => onDone(u.trim())}>바꾸기</button>
     </div>
   )
 }
