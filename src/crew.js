@@ -105,7 +105,32 @@ export async function addPost(rid, p) {
   await addDoc(collection(fs, 'rooms', rid, 'posts'), {
     uid: u, type: p.type, at: p.at || Date.now(), ch: p.ch || '', n: p.n || 0, goal: p.goal || 100,
     line: p.line || '', title: p.title || '', to: p.to || '', label: p.label || '', cheers: {},
+    // 사진은 줄인 JPEG을 글 안에 같이 넣는다 (Storage 없이 무료 요금제에서 동작)
+    ...(p.photo ? { photo: p.photo } : {}),
   })
+}
+/** 내가 올린 글을 방에서 내린다 */
+export async function removePost(rid, pid) { await deleteDoc(doc(fs, 'rooms', rid, 'posts', pid)) }
+
+/** 사진을 긴 쪽 720px, 300KB 아래의 JPEG으로 줄인다 */
+export async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url })
+    let side = 720
+    for (;;) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight))
+      const cv = document.createElement('canvas')
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k)
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height)
+      for (const q of [0.72, 0.6, 0.5]) {
+        const d = cv.toDataURL('image/jpeg', q)
+        if (d.length < 300000) return d
+      }
+      side = Math.round(side * 0.75)
+      if (side < 240) return null
+    }
+  } finally { URL.revokeObjectURL(url) }
 }
 export function watchRoom(rid, cb) { return onSnapshot(doc(fs, 'rooms', rid), (d) => cb(d.exists() ? { id: d.id, ...d.data() } : null), () => cb(null)) }
 export function watchMembers(rid, cb) { return onSnapshot(collection(fs, 'rooms', rid, 'members'), (q) => cb(q.docs.map((d) => ({ uid: d.id, ...d.data() }))), () => {}) }
@@ -133,8 +158,9 @@ export async function syncMe(stamped = false) {
 }
 
 /** 도장을 찍었을 때. 그 도전을 공개한 방마다 알린다 */
-export async function onRecord(c, after, before, line) {
+export async function onRecord(c, after, before, line, photo) {
   if (!rooms.value.length) return
+  let photoFailed = false
   try {
     await syncMe(true)
     const g = goal(c)
@@ -142,10 +168,15 @@ export async function onRecord(c, after, before, line) {
     const ti = TIERS.findIndex((t) => cumBefore < t && cumAfter >= t)
     for (const rid of rooms.value.filter((r) => sharedFor(r).has(c.id))) {
       try {
-        await addPost(rid, { type: 'record', ch: c.name, n: after, goal: g, line: (line || '').trim() })
+        const post = { type: 'record', ch: c.name, n: after, goal: g, line: (line || '').trim() }
+        if (photo) {
+          // 사진이 안 올라가면 메모만이라도 올린다
+          try { await addPost(rid, { ...post, photo }) } catch { photoFailed = true; await addPost(rid, post) }
+        } else await addPost(rid, post)
         if (ti >= 0) await addPost(rid, { type: 'badge', at: Date.now() + 1, ch: c.name, n: cumAfter, goal: g, title: `${TIER_NAMES[ti]} 배지를 땄어요`, label: fmt(TIERS[ti]) })
       } catch {}
     }
   } catch {}
+  return { photoFailed }
 }
 export const inRoomWith = (c) => rooms.value.some((r) => sharedFor(r).has(c.id))

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { challenges, records, updateChallenge, units, roundRecords, total, addRecord, updateRecord, autoFull, parseRule, dateLabel, fmt, today, dayOf } from './store.js'
-import { onRecord, inRoomWith } from './crew.js'
+import { onRecord, inRoomWith, shrinkPhoto } from './crew.js'
 import { TopBar, Stepper, Sheet, col } from './ui.jsx'
 import { back } from './nav.js'
 
@@ -14,7 +14,9 @@ export function RecordScreen({ cid, rid, toast }) {
   const [memo, setMemo] = useState(existing?.memo || '')
   const [cond, setCond] = useState(existing?.cond ?? null)
   const [dayBack, setDayBack] = useState(existing ? today() - dayOf(existing.at) : 0)
-  const [line, setLine] = useState('')
+  const [share, setShare] = useState(false)
+  const [photo, setPhoto] = useState(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
   if (!c) return null
 
   const recs = roundRecords(c)
@@ -38,7 +40,8 @@ export function RecordScreen({ cid, rid, toast }) {
     const before = total(recs)
     addRecord(r)
     const after = total(roundRecords(c))
-    if (dayBack === 0) onRecord(c, after, before, line)
+    if (dayBack === 0) onRecord(c, after, before, share ? memo : '', share ? photo : null)
+      .then((r) => r?.photoFailed && toast('사진은 올라가지 않았어요. 메모만 친구 방에 올렸어요.'))
     toast(`${isFull ? '한 칸' : '반 칸'}이 쌓였어요. 지금 ${fmt(after)}칸`)
     back()
   }
@@ -77,12 +80,34 @@ export function RecordScreen({ cid, rid, toast }) {
             <div class="row" style="gap:8px;margin-top:8px">{['낮음', '보통', '좋음'].map((l, i) => <button class="chip" style={`flex:1;${cond === i ? 'background:#111;color:var(--cream)' : ''}`} onClick={() => setCond(cond === i ? null : i)}>{l}</button>)}</div>
           </div>}
 
-          {c.trackMemo && <div style="margin-top:24px"><div class="label">한 줄 메모</div><input class="field" style="margin-top:8px" value={memo} onInput={(e) => setMemo(e.currentTarget.value)} placeholder="남기고 싶은 한 줄" /></div>}
+          {(c.trackMemo || inRoom) && <div style="margin-top:24px"><label class="label" for="memo">한 줄 메모</label><input id="memo" class="field" style="margin-top:8px" value={memo} maxLength={80} onInput={(e) => setMemo(e.currentTarget.value)} placeholder="남기고 싶은 한 줄" /></div>}
 
-          {inRoom && <div style="margin-top:24px">
-            <div class="label">친구 방에 한마디 <small>선택</small></div>
-            <input class="field" style="margin-top:8px" value={line} maxLength={40} onInput={(e) => setLine(e.currentTarget.value)} placeholder="친구들에게 보일 한마디" />
-            <div class="t12 muted" style="margin-top:6px">메모와 따로, 이 말만 친구 방에 올라가요.</div>
+          {inRoom && <div class="card shadow" style="margin-top:24px">
+            <button role="switch" aria-checked={share} onClick={() => setShare(!share)} class="row" style="width:100%;min-height:56px;gap:12px;padding:0 16px;border:0;background:transparent;text-align:left">
+              <span class="b" style="flex:1;font-size:15px">친구 방에도 보여 주기</span>
+              <span aria-hidden="true" style={`width:48px;height:28px;border:2px solid #111;background:${share ? 'var(--blue)' : '#fff'};position:relative;flex:none`}><span style={`position:absolute;top:2px;left:${share ? 22 : 2}px;width:20px;height:20px;background:${share ? '#fff' : '#111'};border:${share ? '2px solid #111' : '0'};transition:left .2s`} /></span>
+              <span class="t12 b" style="width:20px">{share ? '켬' : '끔'}</span>
+            </button>
+            <div style="border-top:1.5px solid #111;padding:12px 16px 14px">
+              <div class="t12 soft" style="line-height:1.5">{share ? '메모는 방에 한마디로, 사진과 함께 이 도전을 공개한 친구 방에 보여요.' : '꺼 두면 메모와 사진은 나만 봐요.'}</div>
+              {share && <div class="row" style="gap:10px;margin-top:12px;align-items:stretch">
+                {photo && <div style="position:relative;width:96px;height:96px;border:2px solid #111;flex:none">
+                  <img src={photo} alt="올릴 사진" style="width:100%;height:100%;object-fit:cover;display:block" />
+                  <button aria-label="사진 빼기" onClick={() => setPhoto(null)} style="position:absolute;right:-12px;top:-12px;width:44px;height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">×</span></button>
+                </div>}
+                <label style="position:relative;width:96px;height:96px;border:2px dashed #111;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;cursor:pointer">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="14" /><circle cx="12" cy="13" r="3.5" /><path d="M8 6l1.5-2h5L16 6" /></svg>
+                  {photoBusy ? '줄이는 중' : photo ? '바꾸기' : '사진 추가'}
+                  <input type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0" onChange={async (e) => {
+                    const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return
+                    setPhotoBusy(true)
+                    try { const d = await shrinkPhoto(f); d ? setPhoto(d) : toast('이 사진은 올릴 수 없어요') } catch { toast('이 사진은 열 수 없어요') }
+                    setPhotoBusy(false)
+                  }} />
+                </label>
+                <div class="t12 soft" style="align-self:center;line-height:1.5">사진은 작게 줄여서 올라가요. 나중에 방에서 내릴 수 있어요.</div>
+              </div>}
+            </div>
           </div>}
         </div>
       </div>

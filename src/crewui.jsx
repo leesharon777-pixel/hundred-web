@@ -2,7 +2,7 @@ import { useState, useEffect } from 'preact/hooks'
 import { challenges, setPref, prefs, isoDay, fmt } from './store.js'
 import {
   LOOKS, look, CHEERS, CHEERS_NOT, me, signIn, roomId, rooms, setRoom, dropRoom, myName, myLook, myFace, updateCode, shared, setShared, sharedFor, createRoom, preview, join, leave, watchRoom, watchMembers,
-  watchPosts, syncMe, addPost, MAX_ROOMS,
+  watchPosts, syncMe, addPost, removePost, MAX_ROOMS,
 } from './crew.js'
 import { TopBar, Dots, Sheet, col } from './ui.jsx'
 import { back } from './nav.js'
@@ -227,6 +227,7 @@ function Room({ toast }) {
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState(null)
   const [who, setWho] = useState(null)
+  const [view, setView] = useState(null)
   const [picked, setPicked] = useState(shared())
   useEffect(() => {
     signIn().then(() => syncMe()).catch(() => {})
@@ -283,7 +284,7 @@ function Room({ toast }) {
           return (
             <button key={m.uid} onClick={() => setWho(m.uid)} aria-label={`${m.name}${stamped(m) ? ', 오늘 도장 찍음' : ''}`}
               style={`position:absolute;left:${x + dx - 30}px;top:${y - 90}px;width:60px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;animation:walk${i % 4} ${16 + i}s ease-in-out ${-i * 3}s infinite`}>
-              {bubble[m.uid] && <span class="t12 b" style="position:absolute;bottom:100%;margin-bottom:4px;white-space:nowrap;background:#fff;color:#111;border:2px solid #111;padding:4px 8px;border-radius:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis">{bubble[m.uid]}</span>}
+              {bubble[m.uid] && <span class="t12 b" style="position:absolute;bottom:100%;margin-bottom:4px;width:max-content;max-width:160px;line-height:1.35;text-align:center;background:#fff;color:#111;border:2px solid #111;padding:4px 8px;border-radius:12px;z-index:1"><span style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden">{bubble[m.uid]}</span></span>}
               <Figure id={m.look} face={m.face} size={48} hat={stamped(m)} />
               <span class="t12 b" style={`margin-top:2px;height:22px;padding:0 8px;border:1.5px solid #111;border-radius:11px;background:${m.uid === uid ? 'var(--yellow)' : '#F2EFE8'};color:#111;line-height:19px;white-space:nowrap`}>{m.uid === uid ? '나' : m.name}</span>
             </button>
@@ -297,6 +298,7 @@ function Room({ toast }) {
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
           {sorted.map((m) => {
             const line = posts.find((p) => p.uid === m.uid && p.line && now - p.at < dayMs)?.line
+            const pic = posts.find((p) => p.uid === m.uid && p.photo && now - p.at < dayMs)
             const g = got(m.uid)
             return (
               <div class="card shadow" style="padding:14px 16px">
@@ -311,7 +313,9 @@ function Room({ toast }) {
                     <div style="margin-top:4px;height:6px;background:rgba(17,17,17,.12);border-radius:3px"><div style={`height:6px;border-radius:3px;width:${Math.min(100, (c.n / c.goal) * 100)}%;background:${col(look(m.look).color === 'yellow' ? 'black' : look(m.look).color)}`} /></div>
                   </div>
                 ))}
-                {(line || g > 0) && <div class="row t12" style="margin-top:10px;gap:8px">{line && <span class="soft" style="flex:1">{line}</span>}{g > 0 && <span class="b">오늘 받은 응원 {g}</span>}</div>}
+                {pic && <button aria-label={`${m.uid === uid ? '내' : m.name + '의'} 사진 크게 보기`} onClick={() => setView(pic.id)} style="display:block;width:100%;margin-top:12px;padding:0;border:2px solid #111;background:#ddd;aspect-ratio:16/9;overflow:hidden">
+                  <img src={pic.photo} alt="" style="width:100%;height:100%;object-fit:cover;display:block" /></button>}
+                {(line || g > 0) && <div class="row t12" style="margin-top:10px;gap:8px;align-items:flex-start;line-height:1.5">{line && <span class="soft" style="flex:1;min-width:0">{line}</span>}{g > 0 && <span class="b" style="flex:none;margin-left:auto">오늘 받은 응원 {g}</span>}</div>}
                 {m.uid !== uid && <button class="link" style="text-align:left;padding:0;margin-top:4px;min-height:36px" onClick={() => setWho(m.uid)}>응원 보내기</button>}
               </div>
             )
@@ -333,9 +337,30 @@ function Room({ toast }) {
           {target.uid === uid && <div class="row" style="gap:10px;margin-top:20px">
             <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setSheet('look') }}>내 모양 바꾸기</button>
             <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setPicked(shared()); setSheet('share') }}>공개 도전 바꾸기</button></div>}
-          {target.uid !== uid && <div class="chips" style="margin-top:20px">{(stamped(target) ? CHEERS.map((x) => x[1]) : CHEERS_NOT).map((l) => <button class="chip" style="flex:1" onClick={() => cheer(target, l)}>{l}</button>)}</div>}
+          {target.uid !== uid && <><div class="t13 b" style="margin-top:20px">한마디 보내기</div>
+            <CheerTags labels={stamped(target) ? CHEERS.map((x) => x[1]) : CHEERS_NOT} onPick={(l) => cheer(target, l)} />
+            <div class="t12 soft" style="margin-top:6px">누르면 바로 보내지고, 방에서 내 캐릭터가 대신 말해 줘요.</div></>}
         </div>}
       </Sheet>
+      {(() => {
+        const p = posts.find((x) => x.id === view); if (!p) return null
+        const m = members.find((x) => x.uid === p.uid) || { name: '친구', look: 'rc' }
+        const mine = p.uid === uid
+        const t = new Date(p.at); const hm = `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`
+        return <div role="dialog" aria-label="사진 크게 보기" style="position:fixed;inset:0;z-index:25;background:#111;color:var(--cream);display:flex;flex-direction:column;padding:var(--top) 0 calc(24px + var(--bottom))">
+          <div class="row" style="gap:10px;padding:4px 14px 0 24px;height:56px">
+            <Figure id={m.look} face={m.face} size={26} />
+            <div style="flex:1;min-width:0"><div class="b t14">{mine ? '나' : m.name}</div><div class="t12" style="color:#C9C4B8">{hm} · {p.ch} {fmt(p.n)}/{p.goal}</div></div>
+            <button class="icon-btn" aria-label="닫기" onClick={() => setView(null)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2EFE8" stroke-width="2.5"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+          </div>
+          <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin-top:12px"><img src={p.photo} alt={p.line || '올린 사진'} style="max-width:100%;max-height:100%;object-fit:contain;display:block" /></div>
+          <div style="padding:16px 24px 0">
+            {p.line && <div class="t14" style="line-height:1.5">{p.line}</div>}
+            {!mine && <CheerTags dark labels={stamped(m) ? CHEERS.map((x) => x[1]) : CHEERS_NOT} onPick={(l) => { setView(null); cheer(m, l) }} />}
+            {mine && <button class="link" style="color:var(--cream);text-align:left;padding:0;margin-top:8px" onClick={async () => { setView(null); try { await removePost(rid, p.id); toast('방에서 내렸어요') } catch { toast('내리지 못했어요. 인터넷을 확인해 주세요.') } }}>방에서 내리기</button>}
+          </div>
+        </div>
+      })()}
       <Sheet open={sheet === 'invite'} onClose={() => setSheet(null)}>
         <div style="color:#111"><h2 class="h" style="font-size:24px">친구 초대</h2>
           <p class="t14 soft" style="margin:6px 0 0">이 코드를 친구에게 보내 주세요. 8명까지 들어올 수 있어요.</p>
@@ -361,6 +386,17 @@ function Room({ toast }) {
           <button class="btn" onClick={async () => { try { await leave(rid) } catch {} dropRoom(rid); setSheet(null) }}>나가기</button>
           <button class="ghost" onClick={() => setSheet(null)}>그대로 있기</button></div>
       </Sheet>
+    </div>
+  )
+}
+
+/** 응원 문구: 낮은 라벨이 줄줄이. 보이는 높이 34px, 누르는 곳은 44px */
+function CheerTags({ labels, onPick, dark = false }) {
+  return (
+    <div style="display:flex;flex-wrap:wrap;gap:0 6px;margin-top:6px">
+      {labels.map((l) => <button onClick={() => onPick(l)} style="height:44px;padding:0;border:0;background:transparent;display:flex;align-items:center">
+        <span style={`height:34px;display:flex;align-items:center;padding:0 12px;border:2px solid ${dark ? 'var(--cream)' : '#111'};border-radius:17px;background:${dark ? 'var(--cream)' : '#fff'};color:#111;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:2px 2px 0 ${dark ? 'var(--red)' : '#111'}`}>{l}</span>
+      </button>)}
     </div>
   )
 }
