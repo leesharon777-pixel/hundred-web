@@ -78,7 +78,7 @@ button{cursor:pointer}
 }
 #app{overflow-x:hidden}
 
-/* 홈 도형 그림: 굴러오기·통통·텀블링으로 들어와 그림자가 생기고, 원의 그늘이 천천히 돈다 (art.jsx) */
+/* 홈 도형 그림: 굴러오기·통통·텀블링으로 들어와 그림자가 생긴다 (art.jsx) */
 .art{position:absolute;right:0;top:calc(var(--top) - 20px);width:360px;height:240px;z-index:0;pointer-events:none;transform-origin:100% 0}
 .art-shape{position:absolute;left:0;top:0}
 .art-move,.art-lift,.art-rot,.art-fill{width:100%;height:100%}
@@ -86,6 +86,5 @@ button{cursor:pointer}
 .art-fill{position:relative;overflow:hidden}
 .art-fill.c{border-radius:50%}
 .art-fill.t{clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%}
-.art-shade{position:absolute;inset:0;background:linear-gradient(90deg,transparent 50%,rgba(0,0,0,.22) 50%)}
 .art-shine{position:absolute;top:-30%;left:0;width:16%;height:160%;background:rgba(255,255,255,.45);transform:translateX(-200%) rotate(25deg)}
 .art-shape[data-k="t"] .art-move{transform-origin:50% 100%}

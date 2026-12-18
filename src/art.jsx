@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'preact/hooks'
 
 // 홈 오른쪽 위 도형 그림. 들어올 때마다 배치 하나를 고르고,
 // 원은 데굴데굴 굴러 들어오고, 삼각형은 위에서 통통 떨어지고, 사각형은 텀블링으로 넘어온다.
-// 셋이 자리 잡으면 그림자가 쾅 생기고, 그 뒤로는 원의 그늘이 천천히 돌며 가끔 작은 움직임이 나온다.
+// 셋이 자리 잡으면 그림자가 쾅 생기고, 그 뒤로는 가끔 작은 움직임(말랑·뒤집기·반짝·통)이 나온다. 음영은 넣지 않는다(Sharon 결정: 색면은 평평하게).
 //
 // 배치 기준(2026-12-18)
 // 1) 그리드: 오른쪽 위 칸(x 192~360, y 64~212)을 24px 모듈로 나누고 도형의 변·중심을 모듈 선에 맞춘다. 글씨 위에는 올리지 않는다
@@ -77,13 +77,12 @@ export function HomeArt() {
     const anims = []
     const play = (el, kf, o) => { if (el) anims.push(el.animate(kf, { fill: 'backwards', ...o })) }
 
-    // 1) 원: 오른쪽 밖에서 굴러 들어와 살짝 되굴렀다 멈춤(구른 거리만큼 돌아서 진짜 구르는 것처럼)
-    const [cx, , cd] = L.c
+    // 1) 원: 오른쪽 밖에서 굴러 들어와 살짝 되굴렀다 멈추며 눌림
+    const [cx] = L.c
     const dist = 360 - cx + 24
-    const turn = (dist / (Math.PI * cd)) * 360
     play(get('c', 'move'), [{ transform: `translateX(${dist}px)` }, { transform: 'translateX(-5px)', offset: 0.82 }, { transform: 'none' }],
       { duration: 1300, delay: 150, easing: ROLL })
-    play(get('c', 'fill'), [{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${(-5 / (Math.PI * cd)) * 360}deg)`, offset: 0.82 }, { transform: 'none' }],
+    play(get('c', 'fill'), [{ transform: 'none' }, { transform: 'scale(1.06,.94)', offset: 0.8 }, { transform: 'none' }],
       { duration: 1300, delay: 150, easing: ROLL })
 
     // 2) 삼각형: 위에서 떨어져 찌그러지며 통통
@@ -123,9 +122,7 @@ export function HomeArt() {
         { duration: 1, delay: settle + i * 90, fill: 'forwards' }))
     })
 
-    // 5) 평소: 원의 그늘이 천천히 돌고, 가끔 작은 움직임 하나
-    const shade = get('c', 'shade')
-    if (shade) anims.push(shade.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 14000, delay: settle + 400, iterations: Infinity }))
+    // 5) 평소: 가끔 작은 움직임 하나
     const extras = [
       () => get('t', 'fill')?.animate([{ transform: 'none' }, { transform: 'scale(1.2,.8)', offset: 0.15 }, { transform: 'scale(.88,1.12) skewX(7deg)', offset: 0.35 },
         { transform: 'scale(1.06,.95) skewX(-4deg)', offset: 0.55 }, { transform: 'none' }], { duration: 1000 }), // 말랑
@@ -157,7 +154,7 @@ function Shape({ kind, p, z }) {
         <div class="art-lift" style={still() ? `filter:${SHADOW}` : ''}>
           <div class="art-rot" style={r ? `transform:rotate(${r}deg)` : ''}>
             <div class={`art-fill ${kind}`} style={`background:${COLOR[kind]}`}>
-              {kind === 'c' && <><div class="art-shade" /><div class="art-shine" /></>}
+              {kind === 'c' && <div class="art-shine" />}
             </div>
           </div>
         </div>
