@@ -19,6 +19,7 @@ export function Home({ toast }) {
     addRecord({ cid: c.id, round: c.round, full: true })
     const after = total(roundRecords(c))
     onRecord(c, after, before, '')
+    dispatchEvent(new CustomEvent('home-art-stamp', { detail: c.shape }))
     toast(`${c.name} +1, 지금 ${fmt(after)}칸`)
   }
 

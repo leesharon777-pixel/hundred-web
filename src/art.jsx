@@ -2,14 +2,14 @@ import { useState, useEffect, useRef } from 'preact/hooks'
 
 // 홈 오른쪽 위 도형 그림. 들어올 때마다 배치 하나를 고르고,
 // 원은 데굴데굴 굴러 들어오고, 삼각형은 위에서 통통 떨어지고, 사각형은 텀블링으로 넘어온다.
-// 셋이 자리 잡으면 그림자가 쾅 생기고 셋이 차례로 깡총 인사, 그 뒤로는 가끔 갸웃·말랑·콩닥·깡총깡총. 음영은 넣지 않는다(Sharon 결정: 색면은 평평하게).
+// 셋이 자리 잡으면 차례로 깡총 인사, 그 뒤로는 가끔 갸웃·말랑·콩닥·깡총깡총. 음영은 넣지 않는다(Sharon 결정: 색면은 평평하게).
 //
 // 배치 기준(2026-12-18, 2차)
 // 1) 칸: 그림은 오른쪽 위 144×144 정사각 칸(x 192~336, y 64~208) 안에만. 오른쪽 끝은 카드 오른쪽 선(여백 24px)에 맞추고 화면 밖으로 잘리지 않게
 // 2) 그리드: 칸을 24px 모듈로 나누고 도형의 변·중심을 모듈 선에 맞춘다. 글씨 위에는 올리지 않는다
 // 3) 비례: 큰 것 하나·중간 하나·작은 것 하나. 이웃끼리 약 1.5배 이상 차이
 // 4) 관계: 확실히 겹치거나(1/3 이상), 정확히 닿거나(접선), 그림자까지 쳐서 확실히 떨어진다(12px 이상)
-// 5) 그림자: 도형마다 따로 주지 않고 그림 전체에 하나만(오려 붙인 종이 한 장처럼). 옆 도형 위로 그림자가 떨어지지 않게
+// 5) 그림자·음영은 평소엔 없음. 진짜 필요할 때 강조로만(+1 기록 순간 한 번). 색면은 평평하게, 움직임은 은근하게(Sharon 결정)
 // 360 기준 좌표(왼쪽 위). c=원 s=사각형 t=삼각형, [x, y, 크기, 기울기], z=겹치는 순서(뒤→앞)
 export const LAYOUTS = [
   { name: '접선', c: [240, 112, 96], s: [192, 136, 48], t: [202, 111.75, 28] },
@@ -32,7 +32,6 @@ const pick = (prev) => {
 const readPrev = () => { const n = parseInt(localStorage.getItem(KEY), 10); return n >= 0 && n < LAYOUTS.length ? n : -1 }
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const SPRING = 'cubic-bezier(.34,1.56,.64,1)'
-const SHADOW = 'drop-shadow(4px 4px 0 #111)' // 그라운드룰: 그림자는 4px 4px 0 단색
 const ROLL = 'cubic-bezier(.15,.8,.3,1)'
 
 export function HomeArt() {
@@ -79,18 +78,18 @@ export function HomeArt() {
     // 1) 원: 오른쪽 밖에서 굴러 들어와 살짝 되굴렀다 멈추며 눌림
     const [cx] = L.c
     const dist = 360 - cx + 24
-    play(get('c', 'move'), [{ transform: `translateX(${dist}px)` }, { transform: 'translateX(-5px)', offset: 0.82 }, { transform: 'none' }],
+    play(get('c', 'move'), [{ transform: `translateX(${dist}px)` }, { transform: 'translateX(-3px)', offset: 0.82 }, { transform: 'none' }],
       { duration: 1300, delay: 150, easing: ROLL })
-    play(get('c', 'fill'), [{ transform: 'none' }, { transform: 'none', offset: 0.7 }, { transform: 'scale(1.14,.86)', offset: 0.8 }, { transform: 'scale(.95,1.05)', offset: 0.9 }, { transform: 'none' }],
+    play(get('c', 'fill'), [{ transform: 'none' }, { transform: 'none', offset: 0.7 }, { transform: 'scale(1.06,.94)', offset: 0.8 }, { transform: 'scale(.98,1.02)', offset: 0.9 }, { transform: 'none' }],
       { duration: 1300, delay: 150 })
 
     // 2) 삼각형: 위에서 떨어져 찌그러지며 통통
     const [, ty, td] = L.t
     play(get('t', 'move'), [
       { transform: `translateY(${-(ty + td + 40)}px)` },
-      { transform: 'translateY(0) scale(1.28,.68)', offset: 0.45, easing: 'ease-out' },
-      { transform: 'translateY(-28px) scale(.93,1.08)', offset: 0.66, easing: 'ease-in' },
-      { transform: 'translateY(0) scale(1.1,.9)', offset: 0.83 },
+      { transform: 'translateY(0) scale(1.12,.88)', offset: 0.5, easing: 'ease-out' },
+      { transform: 'translateY(-12px) scale(.97,1.03)', offset: 0.7, easing: 'ease-in' },
+      { transform: 'translateY(0) scale(1.04,.96)', offset: 0.86 },
       { transform: 'none' },
     ], { duration: 1100, delay: 650, easing: 'ease-in' })
 
@@ -103,62 +102,64 @@ export function HomeArt() {
       const kf = []
       for (let i = n; i >= 1; i--) {
         const o = (n - i) / n
-        kf.push({ transform: `translateX(${i * sd}px) rotate(0deg)`, offset: o, easing: 'cubic-bezier(.5,0,.5,1.3)' })
+        kf.push({ transform: `translateX(${i * sd}px) rotate(0deg)`, offset: o, easing: 'cubic-bezier(.5,0,.5,1.1)' })
         kf.push({ transform: `translateX(${i * sd}px) rotate(-90deg)`, offset: o + 1 / n - 0.0001, easing: 'step-end' })
       }
       kf.push({ transform: 'translateX(0) rotate(0deg)', offset: 1 })
       play(sm, kf, { duration: step * n + 100, delay: 1000 })
-      play(get('s', 'fill'), [{ transform: 'scale(1.18,.82)' }, { transform: 'scale(.92,1.08)', offset: 0.45 }, { transform: 'none' }],
+      play(get('s', 'fill'), [{ transform: 'scale(1.08,.92)' }, { transform: 'scale(.97,1.03)', offset: 0.45 }, { transform: 'none' }],
         { duration: 450, delay: 1000 + step * n + 100, fill: 'none', easing: 'ease-out' })
     } else {
       play(sm, [{ transform: 'translateX(260px)' }, { transform: 'translateX(-8px)', offset: 0.7 }, { transform: 'none' }],
         { duration: 700, delay: 1000, easing: 'cubic-bezier(.2,.9,.3,1)' })
     }
 
-    // 4) 그림자 쾅: 셋이 자리 잡으면 그림 전체가 살짝 들리며 그림자가 딱 생김
-    const settle = 2450
-    const lift = art.querySelector('.art-lift-all')
-    if (lift) anims.push(lift.animate([{ filter: 'none', transform: 'none' }, { filter: SHADOW, transform: 'translate(-2px,-2px)' }],
-      { duration: 1, delay: settle, fill: 'forwards' }))
+    const settle = 2450 // 셋이 다 자리 잡는 때. 그림자·음영은 넣지 않는다(Sharon 결정)
 
     // 5) 평소: 가끔 작은 움직임 하나
     // 귀여운 작은 움직임들(차례로 하나씩). 모두 바닥 가운데를 축으로 찌그러졌다 펴진다
     const hop = (k, h, delay = 0) => {
       get(k, 'move')?.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)`, offset: 0.45, easing: 'ease-in' }, { transform: 'none', offset: 0.8 }, { transform: 'none' }],
         { duration: 520, delay, easing: 'ease-out' })
-      get(k, 'fill')?.animate([{ transform: 'scale(1.12,.88)' }, { transform: 'scale(.94,1.08)', offset: 0.3 }, { transform: 'none', offset: 0.7 }, { transform: 'scale(1.1,.9)', offset: 0.82 }, { transform: 'none' }],
+      get(k, 'fill')?.animate([{ transform: 'scale(1.05,.95)' }, { transform: 'scale(.98,1.03)', offset: 0.3 }, { transform: 'none', offset: 0.7 }, { transform: 'scale(1.04,.96)', offset: 0.82 }, { transform: 'none' }],
         { duration: 520, delay })
     }
     const extras = [
-      () => ['c', 's', 't'].forEach((k, i) => hop(k, 10, i * 130)), // 인사: 셋이 차례로 깡총
-      () => get('t', 'fill')?.animate([{ transform: 'none' }, { transform: 'rotate(-12deg)', offset: 0.3 }, { transform: 'rotate(7deg)', offset: 0.6 }, { transform: 'rotate(-3deg)', offset: 0.8 }, { transform: 'none' }],
+      () => ['c', 's', 't'].forEach((k, i) => hop(k, 6, i * 140)), // 인사: 셋이 차례로 깡총
+      () => get('t', 'fill')?.animate([{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: 0.3 }, { transform: 'rotate(4deg)', offset: 0.6 }, { transform: 'rotate(-1.5deg)', offset: 0.8 }, { transform: 'none' }],
         { duration: 900, easing: 'ease-in-out' }), // 갸웃
-      () => get('s', 'fill')?.animate([{ transform: 'none' }, { transform: 'scale(1.16,.84)', offset: 0.2 }, { transform: 'scale(.9,1.1)', offset: 0.45 }, { transform: 'scale(1.04,.97)', offset: 0.7 }, { transform: 'none' }],
+      () => get('s', 'fill')?.animate([{ transform: 'none' }, { transform: 'scale(1.08,.92)', offset: 0.2 }, { transform: 'scale(.96,1.04)', offset: 0.45 }, { transform: 'scale(1.02,.99)', offset: 0.7 }, { transform: 'none' }],
         { duration: 800, easing: 'ease-out' }), // 말랑
-      () => get('c', 'fill')?.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: 0.25 }, { transform: 'none', offset: 0.5 }, { transform: 'scale(1.04)', offset: 0.7 }, { transform: 'none' }],
+      () => get('c', 'fill')?.animate([{ transform: 'none' }, { transform: 'scale(1.035)', offset: 0.25 }, { transform: 'none', offset: 0.5 }, { transform: 'scale(1.02)', offset: 0.7 }, { transform: 'none' }],
         { duration: 700, easing: 'ease-in-out' }), // 콩닥
-      () => { hop('t', 8); hop('t', 5, 520) }, // 깡총깡총
+      () => { hop('t', 5); hop('t', 3, 520) }, // 깡총깡총
     ]
     let k = 0
     // 자리 잡자마자 한 번 인사하고, 그 뒤로 3.6초마다 하나씩
     const hello = setTimeout(() => extras[0](), settle + 500)
     k = 1
-    const timer = setInterval(() => { if (!document.hidden) extras[k++ % extras.length]() }, 3600)
-    return () => { clearTimeout(hello); clearInterval(timer); anims.forEach((a) => a.cancel()) }
+    const timer = setInterval(() => { if (!document.hidden) extras[k++ % extras.length]() }, 5000)
+    // 강조: 그림자는 평소엔 없고, +1로 기록한 순간에만 그 도전의 도형이 한 번 들리며 그림자가 생겼다 사라진다
+    const KIND = { circle: 'c', square: 's', tri: 't' }
+    const onStamp = (e) => {
+      const m = get(KIND[e.detail] || 'c', 'move')
+      m?.animate([{ transform: 'none', filter: 'none' }, { transform: 'translate(-3px,-3px)', filter: 'drop-shadow(4px 4px 0 #111)', offset: 0.2 },
+        { transform: 'translate(-3px,-3px)', filter: 'drop-shadow(4px 4px 0 #111)', offset: 0.75 }, { transform: 'none', filter: 'none' }], { duration: 1200, easing: 'ease-out' })
+    }
+    addEventListener('home-art-stamp', onStamp)
+    return () => { removeEventListener('home-art-stamp', onStamp); clearTimeout(hello); clearInterval(timer); anims.forEach((a) => a.cancel()) }
   }, [])
 
   return (
     <div class="art" aria-hidden="true" ref={box} style={fit < 1 ? `transform:scale(${fit.toFixed(3)})` : ''}>
-      <div class="art-lift-all" style={still() ? `filter:${SHADOW}` : ''}>
-        {['c', 's', 't'].map((k) => <Shape key={k} kind={k} p={L[k]} z={order.indexOf(k)} />)}
-      </div>
+      {['c', 's', 't'].map((k) => <Shape key={k} kind={k} p={L[k]} z={order.indexOf(k)} />)}
     </div>
   )
 }
 
 const COLOR = { c: 'var(--red)', s: 'var(--blue)', t: 'var(--yellow)' }
 
-// 층: 자리(위치) > 들어오기(움직임) > 기울기 > 칠(모양). 그림자는 그림 전체(.art-lift-all)에 하나
+// 층: 자리(위치) > 들어오기(움직임) > 기울기 > 칠(모양). 그림자 없음
 function Shape({ kind, p, z }) {
   const [x, y, d, r = 0] = p
   const h = kind === 't' ? d * 0.866 : d
