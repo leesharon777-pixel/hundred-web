@@ -2,6 +2,7 @@ import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, a
 import { onRecord, rooms } from './crew.js'
 import { Emblem, Num, col } from './ui.jsx'
 import { go } from './nav.js'
+import { HomeArt } from './art.jsx'
 
 export function Home({ toast }) {
   const list = challenges.value.filter((c) => c.status === 'active')
@@ -23,13 +24,12 @@ export function Home({ toast }) {
 
   return (
     <div class="screen">
-      <div class="deco" style="right:-70px;top:-50px;width:220px;height:220px;border-radius:50%;background:var(--red)" />
-      <div class="deco" style="right:96px;top:calc(var(--top) + 64px);width:64px;height:64px;background:var(--blue)" />
+      <HomeArt />
       <div class="layer page scroll">
         <div class="t14 b" style="padding-top:18px">{dateLabel(now)} {weekday(now)}요일</div>
         <div class="t14 b" style="margin-top:20px">오늘 쌓은 기록</div>
-        <div class="h" style="font-size:76px;line-height:1;margin-top:6px"><Num text={`${todayRecs.length}번`} k="u5" /></div>
-        <div class="row t13" style="gap:12px;margin-top:8px;flex-wrap:wrap;min-height:20px">
+        <div class="h" data-hero style={`font-size:${String(todayRecs.length).length >= 3 ? 60 : 76}px;line-height:1;margin-top:6px`}><Num text={`${todayRecs.length}번`} k="u5" /></div>
+        <div class="row t13" data-hero style="gap:4px 12px;margin-top:8px;flex-wrap:wrap;min-height:20px;max-width:160px">
           {byC.map(({ c, n }) => <span class="row" style="gap:4px"><Emblem shape={c.shape} color={c.color} size={12} /><span class="b">{c.name.split(' ')[0]} {n}</span></span>)}
           {list.length > byC.length && <span class="soft">아직 {list.length - byC.length}개</span>}
         </div>
