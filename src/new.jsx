@@ -61,7 +61,7 @@ export function NewChallenge() {
           <input class="field" style="margin-top:8px" value={name} onInput={(e) => onName(e.currentTarget.value)} placeholder="예: 하루 10쪽 읽기" maxLength={30} />
           {!name && <div class="chips" style="margin-top:8px">{EXAMPLES.map((x) => <button class="chip" onClick={() => onName(x)}>{x}</button>)}</div>}
 
-          <div class="label" style="margin-top:28px">2. +1 할 때 함께 남길 것 <small>이름에 맞춰 골라 뒀어요</small></div>
+          <div class="label" style="margin-top:28px">2. +1 할 때 함께 남길 것 <small>이름에 맞춰 골라 뒀어요. 나중에 바꿀 수 있어요</small></div>
           <div class="card shadow" style="margin-top:8px">
             <div style="margin-top:-1.5px">
               <Check on={ex.amount} title="숫자" sub="읽은 쪽수, 푼 문제 수처럼" onClick={() => { setTouched(true); setEx({ ...ex, amount: !ex.amount }) }}>

@@ -6,6 +6,7 @@ import {
 import { syncMe } from './crew.js'
 import { TopBar, Dots, Stamp, Sheet, Num, col, Emblem } from './ui.jsx'
 import { RuleEditor, RuleSuggest } from './rule.jsx'
+import { ModePicker } from './mode.jsx'
 import { go, back } from './nav.js'
 
 export function Detail({ cid }) {
@@ -69,7 +70,7 @@ export function Detail({ cid }) {
                 <button onClick={() => go(`rec/${c.id}/${r.id}`)} class="row" style={`width:100%;gap:12px;padding:12px 16px;border:0;background:transparent;text-align:left;${i ? 'border-top:1.5px solid #111' : ''}`}>
                   <Stamp shape={c.shape} color={c.color} kind={r.full ? 'F' : 'H'} size={20} />
                   <span style="flex:1;min-width:0"><span class="t14 b">{dateLabel(r.at)} {timeLabel(r.at)}</span>
-                    <span class="t12 soft" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{[r.amount ? r.amount + c.unit : '', r.minutes ? r.minutes + '분' : '', r.memo].filter(Boolean).join(', ') || (r.full ? '한 칸' : '반 칸')}</span></span>
+                    <span class="t12 soft" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{[c.trackAmount && r.amount ? r.amount + c.unit : '', c.trackTime && r.minutes ? r.minutes + '분' : '', r.memo].filter(Boolean).join(', ') || (r.full ? '한 칸' : '반 칸')}</span></span>
                   <span class="t12 muted">고치기</span>
                 </button>
               ))}
@@ -82,12 +83,16 @@ export function Detail({ cid }) {
       {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" role="menu">
         <button onClick={() => { setMenu(false); setName(c.name); setSheet('rename') }}>이름 바꾸기</button>
         <button onClick={() => { setMenu(false); setSheet('mark') }}>모양 바꾸기</button>
+        <button onClick={() => { setMenu(false); setSheet('mode') }}>기록 방식 바꾸기</button>
         <button onClick={() => { setMenu(false); openRule() }}>{c.rule ? '한 번의 기준 바꾸기' : '한 번의 기준 정하기'}</button>
         <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('delete') }}>이 도전 지우기</button>
       </div></>}
 
       <Sheet open={sheet === 'mark'} onClose={() => setSheet(null)}>
         {sheet === 'mark' && <MarkPicker c={c} onDone={(shape, color) => { updateChallenge(c.id, { shape, color }); setSheet(null) }} />}
+      </Sheet>
+      <Sheet open={sheet === 'mode'} onClose={() => setSheet(null)}>
+        {sheet === 'mode' && <ModePicker c={c} stampCount={t} onDone={(patch) => { updateChallenge(c.id, patch); setSheet(null) }} />}
       </Sheet>
       <Sheet open={sheet === 'rename'} onClose={() => setSheet(null)}>
         <h2 class="h" style="font-size:24px">이름 바꾸기</h2>
