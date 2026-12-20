@@ -14,9 +14,9 @@ export function RuleEditor({ d, units, shape, color, onChange }) {
         </div>
         <span class="h" style="font-size:20px;white-space:nowrap">{d.u}이면 한 칸</span>
       </div>}
-      <div class="chips" style="margin-top:12px">
+      {units.length > 1 && <div class="chips" style="margin-top:12px">
         {units.map((u) => <button class={'chip' + (d.u === u ? ' on' : '')} style="height:40px" onClick={() => onChange(u === d.u ? d : { ...d, u, n: u === '분' ? Math.max(15, d.n) : d.n })}>{u}</button>)}
-      </div>
+      </div>}
       {d.u === '직접' && <input class="field" style="margin-top:10px" value={d.text || ''} placeholder="예: 한 세트 다 하면" maxLength={20} onInput={(e) => onChange({ ...d, text: e.currentTarget.value })} />}
       <div style="margin-top:12px;padding:12px;border:1.5px dashed #111;display:flex;flex-direction:column;gap:8px">
         <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="F" size={22} ring />{what} 하면 한 칸</div>

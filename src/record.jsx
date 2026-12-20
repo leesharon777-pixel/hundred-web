@@ -35,7 +35,7 @@ export function RecordScreen({ cid, rid, toast }) {
   const inRoom = !existing && dayBack === 0 && inRoomWith(c)
 
   const save = () => {
-    const r = { cid: c.id, round: c.round, at: whenMs, full: isFull, amount: c.trackAmount ? amount : null, minutes: c.trackTime ? minutes : null, memo: memo.trim(), cond }
+    const r = { cid: c.id, round: c.round, at: whenMs, full: isFull, amount: c.trackAmount ? amount : existing?.amount ?? null, minutes: c.trackTime ? minutes : existing?.minutes ?? null, memo: memo.trim(), cond }
     if (existing) { updateRecord({ ...existing, ...r }); back(); return }
     const before = total(recs)
     addRecord(r)
