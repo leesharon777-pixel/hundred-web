@@ -63,6 +63,17 @@ button{cursor:pointer}
 .radio.on::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--ink)}
 .check{width:24px;height:24px;border:2px solid var(--ink);background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
 .check.on{background:var(--ink)}
+/* 배지와 명예의 전당 */
+.bdg{position:relative;flex:none;display:block;isolation:isolate}
+.bdg img{position:relative;z-index:2;display:block;width:100%;height:100%}
+.bdg .num{position:absolute;right:0;z-index:3;font-family:'Hanbit',sans-serif;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.bdg .ghost{position:absolute;inset:0;z-index:1;background:#FF3A1F;transform:translate(7%,6%)}
+.bdg .dots{position:absolute;inset:-14% -18% -10% -6%;z-index:0;background:radial-gradient(circle,#FFC814 34%,transparent 37%) 0 0/9px 9px;clip-path:circle(41% at 60% 58%)}
+.fame{background:#0E0E0E;color:var(--cream)}
+.fame .icon-btn svg{stroke:var(--cream)}
+.fame .dim{color:rgba(242,239,232,.7)}
+.fame .on-dark svg{filter:drop-shadow(0 0 1px var(--cream)) drop-shadow(0 0 1px var(--cream))}
+.fame-box{border-radius:20px;background:rgba(242,239,232,.06);border:1px solid rgba(242,239,232,.14)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @keyframes walk0{0%,100%{transform:translate(0,0)}25%{transform:translate(60px,18px)}50%{transform:translate(110px,4px)}75%{transform:translate(40px,-14px)}}
 @keyframes walk1{0%,100%{transform:translate(0,0)}25%{transform:translate(-50px,-20px)}50%{transform:translate(30px,-30px)}75%{transform:translate(60px,-6px)}}

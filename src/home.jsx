@@ -1,6 +1,7 @@
 import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, addRecord, today, dayOf, dateLabel, weekday } from './store.js'
 import { onRecord, rooms } from './crew.js'
 import { Emblem, Num, col } from './ui.jsx'
+import { Badge, myBadges } from './badges.jsx'
 import { go } from './nav.js'
 
 export function Home({ toast }) {
@@ -11,6 +12,7 @@ export function Home({ toast }) {
   const withDue = list.filter((c) => c.dueEnd != null)
   const slow = list.filter((c) => c.dueEnd == null)
   const now = Date.now()
+  const bdg = myBadges()
 
   const plus = (c, e) => {
     e.stopPropagation()
@@ -46,6 +48,11 @@ export function Home({ toast }) {
         <button class="card shadow row" style="width:100%;margin-top:24px;padding:16px;background:var(--yellow);gap:12px;text-align:left" onClick={() => go('crew')}>
           <span style="display:flex"><Emblem shape="circle" color="red" size={20} stroke={2} /><span style="margin-left:-6px"><Emblem shape="square" color="blue" size={20} stroke={2} /></span></span>
           <span class="h" style="flex:1;font-size:19px">{rooms.value.length > 1 ? `친구 방 ${rooms.value.length}개` : rooms.value.length ? '친구 방 들어가기' : '친구랑 같이 하기'}</span>
+          <span class="t12 b">열기</span>
+        </button>
+        <button class="card shadow row" style="width:100%;margin-top:12px;padding:10px 16px;gap:12px;text-align:left" onClick={() => go('badges')}>
+          <Badge k={Math.max(0, bdg.top)} size={40} locked={bdg.top < 0 && 'light'} />
+          <span class="h" style="flex:1;font-size:19px">{bdg.count ? `모은 배지 ${bdg.count}개` : '배지 모으기'}</span>
           <span class="t12 b">열기</span>
         </button>
       </div>

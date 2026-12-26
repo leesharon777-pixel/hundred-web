@@ -30,7 +30,7 @@ export const value = (r) => (r.full ? 1 : 0.5)
 export const roundRecords = (c, all = records.value) => all.filter((r) => r.cid === c.id && r.round === c.round).sort((a, b) => a.at - b.at)
 export const total = (recs) => Math.min(100, recs.reduce((s, r) => s + value(r), 0))
 export const fmt = (v) => (v % 1 === 0 ? String(v) : v.toFixed(1))
-export const fmtN = (v) => (v % 1 === 0 ? v.toLocaleString('ko-KR') : v.toFixed(1))
+export const fmtN = (v) => v.toLocaleString('ko-KR', { minimumFractionDigits: v % 1 ? 1 : 0, maximumFractionDigits: 1 })
 export const todayCount = (recs) => recs.filter((r) => dayOf(r.at) === today()).length
 export const weekCount = (recs) => {
   const d = new Date(); const dow = (d.getDay() + 6) % 7
