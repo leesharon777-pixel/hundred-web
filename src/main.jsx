@@ -6,6 +6,7 @@ import { Home } from './home.jsx'
 import { NewChallenge } from './new.jsx'
 import { RecordScreen, UnitPicker } from './record.jsx'
 import { MarkPicker, Detail } from './detail.jsx'
+import { Fame } from './badges.jsx'
 import { Crew, LookPicker } from './crewui.jsx'
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
   else if (r[0] === 'c') screen = <Detail cid={r[1]} key={r[1]} />
   else if (r[0] === 'rec') screen = <RecordScreen cid={r[1]} rid={r[2]} toast={toast} key={route.value} />
   else if (r[0] === 'crew') screen = <Crew toast={toast} />
+  else if (r[0] === 'badges') screen = <Fame />
   // 자동 QA 전용: 서버 없이 고르기 창만 띄운다
   else if (r[0] === 'qa-unit') screen = <div class="screen"><div class="page" style="padding-top:24px"><UnitPicker c={{ name: '영어 원서 읽기', unit: '쪽', rule: '10쪽 이상' }} onDone={() => {}} /></div></div>
   else if (r[0] === 'qa-mark') screen = <div class="screen"><div class="page" style="padding-top:24px"><MarkPicker c={{ shape: 'tri', color: 'yellow' }} onDone={() => {}} /></div></div>
