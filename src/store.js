@@ -30,7 +30,7 @@ export const value = (r) => (r.full ? 1 : 0.5)
 export const roundRecords = (c, all = records.value) => all.filter((r) => r.cid === c.id && r.round === c.round).sort((a, b) => a.at - b.at)
 export const total = (recs) => Math.min(100, recs.reduce((s, r) => s + value(r), 0))
 export const fmt = (v) => (v % 1 === 0 ? String(v) : v.toFixed(1))
-export const fmtN = (v) => (v % 1 === 0 ? v.toLocaleString('ko-KR') : v.toFixed(1))
+export const fmtN = (v) => v.toLocaleString('ko-KR', { minimumFractionDigits: v % 1 ? 1 : 0, maximumFractionDigits: 1 })
 export const todayCount = (recs) => recs.filter((r) => dayOf(r.at) === today()).length
 export const weekCount = (recs) => {
   const d = new Date(); const dow = (d.getDay() + 6) % 7
@@ -177,6 +177,10 @@ export function saveChallenge(c) {
   else challenges.value = [...list, { round: 1, status: 'active', stage1: 0, stage2: 0, stageLevel: 2, createdAt: now, ...c, updatedAt: now }]
 }
 export const updateChallenge = (id, patch) => { challenges.value = challenges.value.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: Date.now() } : x)) }
+/** 다음 판: 지난 판의 기록은 남기고 0번부터. 기한은 새 판에 이어지지 않는다 */
+export const nextRound = (id) => { const c = challenges.value.find((x) => x.id === id); if (c) updateChallenge(id, { round: c.round + 1, status: 'active', dueStart: null, dueEnd: null }) }
+/** 다 채운 판의 수 */
+export const roundsDone = (c) => { let n = 0; for (let i = 1; i <= c.round; i++) if (total(roundRecords({ id: c.id, round: i })) >= 100) n++; return n }
 export function deleteChallenge(id) {
   challenges.value = challenges.value.filter((x) => x.id !== id)
   records.value = records.value.filter((r) => r.cid !== id)

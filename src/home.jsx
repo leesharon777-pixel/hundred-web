@@ -1,6 +1,8 @@
 import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, addRecord, patchRecord, today, dayOf, dateLabel, weekday } from './store.js'
 import { onRecord, rooms } from './crew.js'
 import { Emblem, Num, col } from './ui.jsx'
+import { Badge, myBadges } from './badges.jsx'
+import { openComplete } from './complete.jsx'
 import { go } from './nav.js'
 
 export function Home({ toast }) {
@@ -11,6 +13,7 @@ export function Home({ toast }) {
   const withDue = list.filter((c) => c.dueEnd != null)
   const slow = list.filter((c) => c.dueEnd == null)
   const now = Date.now()
+  const bdg = myBadges()
 
   const plus = (c, e) => {
     e.stopPropagation()
@@ -21,6 +24,7 @@ export function Home({ toast }) {
     let sent = false
     const send = () => { if (!sent) { sent = true; onRecord(c, now(), before, '') } }
     if (!c.rule) send()
+    if (!c.rule && now() >= 100) return // 100번째는 축하 화면이 바로 열린다
     toast({
       text: `1번 쌓였어요. 지금 ${fmt(now())}번`, sub: '여기서 끝내도 충분해요.', onClose: send,
       actions: [
@@ -28,7 +32,7 @@ export function Home({ toast }) {
           patchRecord(id, { small: true, full: !c.rule, quick: false })
           toast(c.rule ? `0.5번으로 남겼어요. 지금 ${fmt(now())}번` : `작게 해도 1번이에요. 지금 ${fmt(now())}번`)
         }],
-        ['더 남기기', () => { toast(null); go(`rec/${c.id}/${id}`) }],
+        ['더 남기기', () => go(`rec/${c.id}/${id}`)], // 화면이 바뀌면 알림도 닫힌다
       ],
     })
   }
@@ -60,6 +64,11 @@ export function Home({ toast }) {
           <span class="h" style="flex:1;font-size:19px">{rooms.value.length > 1 ? `친구 방 ${rooms.value.length}개` : rooms.value.length ? '친구 방 들어가기' : '친구랑 같이 하기'}</span>
           <span class="t12 b">열기</span>
         </button>
+        <button class="card shadow row" style="width:100%;margin-top:12px;padding:10px 16px;gap:12px;text-align:left" onClick={() => go('badges')}>
+          <Badge k={Math.max(0, bdg.top)} size={40} locked={bdg.top < 0 && 'light'} />
+          <span class="h" style="flex:1;font-size:19px">{bdg.count ? `모은 배지 ${bdg.count}개` : '배지 모으기'}</span>
+          <span class="t12 b">열기</span>
+        </button>
       </div>
       <div class="bottom"><button class="btn blue" onClick={() => go('new')}>+ 새 도전 시작</button></div>
     </div>
@@ -87,13 +96,15 @@ function Card({ c, onPlus }) {
         <div style="flex:1;min-width:0">
           <div class="b" style="font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{c.name}</div>
           <div class="row" style="gap:8px;margin-top:2px">
-            <span class="h" style="font-size:24px">{fmt(t)}<span class="u5">/{g}</span></span>
+            <span class="h" style="font-size:24px;white-space:nowrap">{fmt(t)}<span class="u5">/{g}</span></span>
             {d && <span class="t12 b" style="border:1.5px solid #111;padding:0 4px;background:#fff">{d.status}</span>}
-            {!d && tc > 0 && <span class="t12 soft">오늘 {tc}번</span>}
+            {!d && t < 100 && tc > 0 && <span class="t12 soft">오늘 {tc}번</span>}
           </div>
         </div>
-        <button aria-label={`${c.name} 한 번 더`} onClick={(e) => onPlus(c, e)}
-          style="width:64px;height:44px;border:2px solid #111;border-radius:22px;background:#fff;box-shadow:3px 3px 0 #111;font-family:'Hanbit';font-size:18px">+1</button>
+        {t >= 100 ? <button onClick={(e) => { e.stopPropagation(); openComplete(c) }}
+          style="height:44px;padding:0 14px;border:2px solid #111;border-radius:22px;background:var(--yellow);box-shadow:3px 3px 0 #111;font-size:14px;font-weight:700;white-space:nowrap">다 채웠어요</button>
+        : <button aria-label={`${c.name} 한 번 더`} onClick={(e) => onPlus(c, e)}
+          style="width:64px;height:44px;border:2px solid #111;border-radius:22px;background:#fff;box-shadow:3px 3px 0 #111;font-family:'Hanbit';font-size:18px">+1</button>}
       </div>
       <div style="margin-top:12px;height:8px;background:rgba(17,17,17,.12);border-radius:4px;position:relative">
         <div style={`height:8px;border-radius:4px;width:${Math.min(100, (t / g) * 100)}%;background:${c.color === 'yellow' ? '#111' : col(c.color)}`} />
