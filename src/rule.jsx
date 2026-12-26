@@ -12,15 +12,15 @@ export function RuleEditor({ d, units, shape, color, onChange }) {
           <span class="v h" style="width:56px;flex:none;font-size:26px;line-height:44px">{d.n}</span>
           <button style="width:44px;height:44px;font-size:22px" aria-label="늘리기" onClick={() => onChange({ ...d, n: Math.min(999, d.n + ruleStep(d.u)) })}>+</button>
         </div>
-        <span class="h" style="font-size:20px;white-space:nowrap">{d.u}이면 한 칸</span>
+        <span class="h" style="font-size:20px;white-space:nowrap">{d.u}이면 1번</span>
       </div>}
       <div class="chips" style="margin-top:12px">
-        {units.map((u) => <button class={'chip' + (d.u === u ? ' on' : '')} style="height:40px" onClick={() => onChange(u === d.u ? d : { ...d, u, n: u === '분' ? Math.max(15, d.n) : d.n })}>{u}</button>)}
+        {[...new Set([...units, d.u])].map((u) => <button class={'chip' + (d.u === u ? ' on' : '')} style="height:40px" onClick={() => onChange(u === d.u ? d : { ...d, u, n: u === '분' ? Math.max(15, d.n) : d.n })}>{u}</button>)}
       </div>
       {d.u === '직접' && <input class="field" style="margin-top:10px" value={d.text || ''} placeholder="예: 한 세트 다 하면" maxLength={20} onInput={(e) => onChange({ ...d, text: e.currentTarget.value })} />}
       <div style="margin-top:12px;padding:12px;border:1.5px dashed #111;display:flex;flex-direction:column;gap:8px">
-        <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="F" size={22} ring />{what} 하면 한 칸</div>
-        <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="H" size={22} ring />덜 해도 반 칸, 반 칸 둘이면 한 칸</div>
+        <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="F" size={22} ring />{what} 하면 1번</div>
+        <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="H" size={22} ring />조금만 해도 0.5번, 두 개 모이면 1번</div>
       </div>
     </div>
   )
@@ -33,8 +33,8 @@ export function RuleSuggest({ count, s, color, onSet, onEdit, onSkip }) {
   return (
     <div>
       <div class="t13 b">기록이 {count}번 쌓였어요</div>
-      <h2 class="h" style="font-size:28px;margin-top:6px">이제 한 칸의 기준을<br />정해 볼까요?</h2>
-      <p class="t14 soft" style="line-height:1.6;margin:8px 0 0">지금까지 보통 {typical}{u}쯤 했어요.<br />{n < typical ? '조금 넉넉하게 ' : ''}{n}{u}{josa(u, '을', '를')} 한 칸으로 하면 어때요?</p>
+      <h2 class="h" style="font-size:28px;margin-top:6px">이제 1번의 기준을<br />정해 볼까요?</h2>
+      <p class="t14 soft" style="line-height:1.6;margin:8px 0 0">지금까지 보통 {typical}{u}쯤 했어요.<br />{n < typical ? '조금 넉넉하게 ' : ''}{n}{u}{josa(u, '을', '를')} 1번으로 하면 어때요?</p>
       <div style="position:relative;height:120px;margin-top:18px;display:flex;gap:10px;align-items:flex-end">
         {vals.map((v) => <div style={`flex:1;height:${Math.max(22, (96 * v) / max)}px;background:${color};border:2px solid #111;display:flex;justify-content:center;align-items:flex-end;padding-bottom:2px`}><span class="h" style="color:var(--cream);font-size:15px">{v}</span></div>)}
         <div style={`position:absolute;left:0;right:0;bottom:${(96 * n) / max}px;border-top:2px dashed #111`} />

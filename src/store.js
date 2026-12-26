@@ -37,7 +37,7 @@ export const weekCount = (recs) => {
   const monday = today() - dow
   return recs.filter((r) => dayOf(r.at) >= monday).length
 }
-/** 도장판: F 꽉 찬 칸, S 반쪽 둘이 모인 칸, H 짝을 기다리는 반쪽 */
+/** 도장판: F 꽉 찬 도장, S 반쪽 둘이 모인 도장, H 짝을 기다리는 반쪽 */
 export function stamps(recs) {
   const done = []; let pending = false
   for (const r of [...recs].sort((a, b) => a.at - b.at)) {
@@ -86,7 +86,7 @@ export function units(name) {
   if (t(/달리|러닝|뛰/)) return ['km', '분', '회']
   if (t(/운동|스트레칭|스쿼트|푸시업|플랭크|헬스/)) return ['회', '세트', '분']
   if (t(/공부|연습|단어/)) return ['개', '분', '시간']
-  return ['번', '개', '분']
+  return ['회', '개', '분']
 }
 export function unitFor(name) {
   const t = (re) => re.test(name)
@@ -100,7 +100,26 @@ export function unitFor(name) {
   return units(name)[0]
 }
 
-/* ───────── 한 칸의 기준 (Rules) ───────── */
+/** 이름에 맞는, 제일 작게 하는 법 세 가지. 맨 앞이 가장 작다 */
+export function tinyIdeas(name) {
+  const t = (re) => re.test(name)
+  if (t(/읽|책|원서|독서/)) return ['책 펴기', '한 줄 읽기', '한 쪽 읽기']
+  if (t(/(^|\s)물(\s|$)|마시/)) return ['한 모금 마시기', '반 잔 마시기', '한 잔 마시기']
+  if (t(/걷|걸음|산책/)) return ['신발 신기', '문밖에 나가기', '5분 걷기']
+  if (t(/달리|러닝|뛰/)) return ['운동화 신기', '문밖에 나가기', '1분 달리기']
+  if (t(/요가|스트레칭/)) return ['기지개 켜기', '매트 펴기', '한 동작 하기']
+  if (t(/운동|헬스|플랭크|스쿼트|푸시업/)) return ['운동화 신기', '한 개 하기', '1분 움직이기']
+  if (t(/단어/)) return ['한 단어 보기', '세 단어 보기', '다섯 단어 보기']
+  if (t(/공부|문제|기출|강의/)) return ['책상에 앉기', '한 문제 보기', '5분 보기']
+  if (t(/그림|드로잉|스케치/)) return ['펜 들기', '선 하나 긋기', '작은 낙서 하기']
+  if (t(/사진/)) return ['카메라 켜기', '한 장 찍기', '세 장 찍기']
+  if (t(/정리|청소|치우/)) return ['물건 하나 치우기', '한 곳 닦기', '1분 정리하기']
+  if (t(/명상|호흡/)) return ['눈 감기', '숨 한 번 쉬기', '1분 앉아 있기']
+  if (t(/일기|감사|글쓰|쓰기/)) return ['한 단어 쓰기', '한 줄 쓰기', '세 줄 쓰기']
+  return ['준비물 꺼내기', '하나 해 보기', '1분 해 보기']
+}
+
+/* ───────── 1번의 기준 (Rules) ───────── */
 export const ruleText = (d) => (d.u === '직접' ? (d.text || '').trim() : `${d.n}${d.u} 이상`)
 export function parseRule(rule, fb) {
   if (!rule || !rule.trim()) return fb
@@ -113,7 +132,7 @@ export function ruleFromName(name, unit, amountOn) {
   const n = m ? +m[1] : u === '분' ? 15 : 10
   return { n: Math.max(1, Math.min(999, n)), u }
 }
-export const ruleUnits = (unit, amountOn) => [...new Set([...(amountOn && unit ? [unit] : []), '분', '번'])].concat('직접')
+export const ruleUnits = (unit, amountOn) => [...new Set([...(amountOn && unit ? [unit] : []), '분', '회'])].concat('직접')
 export const ruleStep = (u) => (u === '분' ? 5 : 1)
 /** 기준 문구에서 숫자를 읽어 다 했는지 */
 export function autoFull(rule, unit, amount, minutes) {
@@ -162,6 +181,7 @@ export function deleteChallenge(id) {
   challenges.value = challenges.value.filter((x) => x.id !== id)
   records.value = records.value.filter((r) => r.cid !== id)
 }
-export function addRecord(r) { records.value = [...records.value, { id: uid(), at: Date.now(), ...r }] }
+export function addRecord(r) { const n = { id: uid(), at: Date.now(), ...r }; records.value = [...records.value, n]; return n.id }
+export const patchRecord = (id, patch) => { records.value = records.value.map((x) => (x.id === id ? { ...x, ...patch } : x)) }
 export const updateRecord = (r) => { records.value = records.value.map((x) => (x.id === r.id ? r : x)) }
 export const deleteRecord = (id) => { records.value = records.value.filter((x) => x.id !== id) }

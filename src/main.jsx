@@ -10,8 +10,16 @@ import { Crew, LookPicker } from './crewui.jsx'
 
 function App() {
   const [msg, setMsg] = useState(null)
-  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 2400); return () => clearTimeout(t) }, [msg])
+  useEffect(() => {
+    if (!msg) return
+    const t = setTimeout(() => setMsg(null), msg.actions ? 7000 : 2400)
+    const hide = () => document.hidden && msg.onClose?.()
+    document.addEventListener('visibilitychange', hide)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', hide); msg.onClose?.() }
+  }, [msg])
   const toast = (m) => setMsg(m)
+  // 버튼이 있는 알림은 다른 화면으로 가면 닫는다 (그 화면의 아래 버튼을 가리지 않게)
+  useEffect(() => { setMsg((m) => (m?.actions ? null : m)) }, [route.value])
   const r = route.value.split('/')
   let screen
   if (r[0] === 'new') screen = <NewChallenge />
@@ -24,7 +32,13 @@ function App() {
   else if (r[0] === 'qa-look') screen = <div class="screen"><div class="page" style="padding-top:24px"><LookPicker uid="me" onDone={() => {}}
     members={[{ uid: 'me', name: '나', look: 'rc' }, { uid: 'a', name: '지윤', look: 'bs' }, { uid: 'b', name: '민수', look: 'yt' }, { uid: 'c', name: '현영', look: 'kc' }]} /></div></div>
   else screen = <Home toast={toast} />
-  return <>{screen}{msg && <div class="toast" role="status">{msg}</div>}</>
+  return <>{screen}{msg && !msg.actions && <div class="toast" role="status">{msg}</div>}
+    {msg?.actions && <div class="toast ask" role="status">
+      <div style="font-size:16px">{msg.text}</div>
+      <div class="t13" style="font-weight:400;margin-top:4px">{msg.sub}</div>
+      <div class="row" style="gap:8px;margin-top:12px">{msg.actions.map(([label, run]) => <button onClick={run}>{label}</button>)}</div>
+    </div>}
+  </>
 }
 render(<App />, document.getElementById('app'))
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {})
