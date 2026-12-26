@@ -1,4 +1,4 @@
-import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, addRecord, today, dayOf, dateLabel, weekday } from './store.js'
+import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, addRecord, patchRecord, today, dayOf, dateLabel, weekday } from './store.js'
 import { onRecord, rooms } from './crew.js'
 import { Emblem, Num, col } from './ui.jsx'
 import { Badge, myBadges } from './badges.jsx'
@@ -18,10 +18,23 @@ export function Home({ toast }) {
   const plus = (c, e) => {
     e.stopPropagation()
     const before = total(roundRecords(c))
-    addRecord({ cid: c.id, round: c.round, full: true })
-    const after = total(roundRecords(c))
-    onRecord(c, after, before, '')
-    toast(`${c.name} +1, 지금 ${fmt(after)}칸`)
+    const id = addRecord({ cid: c.id, round: c.round, full: true, quick: true })
+    const now = () => total(roundRecords(c))
+    // 기준이 있으면 "작게 했어요"로 0.5번이 될 수 있어서, 알림이 닫힐 때 친구 방에 알린다
+    let sent = false
+    const send = () => { if (!sent) { sent = true; onRecord(c, now(), before, '') } }
+    if (!c.rule) send()
+    if (!c.rule && now() >= 100) return // 100번째는 축하 화면이 바로 열린다
+    toast({
+      text: `1번 쌓였어요. 지금 ${fmt(now())}번`, sub: '여기서 끝내도 충분해요.', onClose: send,
+      actions: [
+        ['작게 했어요', () => {
+          patchRecord(id, { small: true, full: !c.rule, quick: false })
+          toast(c.rule ? `0.5번으로 남겼어요. 지금 ${fmt(now())}번` : `작게 해도 1번이에요. 지금 ${fmt(now())}번`)
+        }],
+        ['더 남기기', () => go(`rec/${c.id}/${id}`)], // 화면이 바뀌면 알림도 닫힌다
+      ],
+    })
   }
 
   return (
@@ -97,7 +110,8 @@ function Card({ c, onPlus }) {
         <div style={`height:8px;border-radius:4px;width:${Math.min(100, (t / g) * 100)}%;background:${c.color === 'yellow' ? '#111' : col(c.color)}`} />
         {d && <div style={`position:absolute;top:-4px;left:${d.expected}%;width:2px;height:16px;background:var(--red)`} />}
       </div>
-      {d && <div class="row t12 soft" style="justify-content:space-between;margin-top:8px"><span>{d.endLabel} 하루 {Math.ceil(d.perDay * 10) / 10}번이면 돼요</span><span>지금쯤 {d.expected}칸</span></div>}
+      {c.tiny && <div class="t12" style="margin-top:8px"><span class="b">{c.tiny}</span>만 해도 {c.rule ? '0.5번' : '1번'}</div>}
+      {d && <div class="row t12 soft" style="justify-content:space-between;margin-top:8px"><span>{d.endLabel} 하루 {Math.ceil(d.perDay * 10) / 10}번이면 돼요</span><span>지금쯤 {d.expected}번</span></div>}
     </div>
   )
 }

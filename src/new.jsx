@@ -1,16 +1,18 @@
 import { useState } from 'preact/hooks'
-import { extras, units, unitFor, ruleFromName, ruleUnits, ruleText, saveChallenge, uid, challenges } from './store.js'
+import { extras, units, tinyIdeas, unitFor, ruleFromName, ruleUnits, ruleText, saveChallenge, uid, challenges } from './store.js'
 import { TopBar, Emblem, Choice } from './ui.jsx'
 import { RuleEditor } from './rule.jsx'
+import { TinyExamples, TinyPicker } from './tiny.jsx'
 import { go, back } from './nav.js'
 
 const SHAPES = ['circle', 'square', 'tri', 'diamond']
 const COLS = ['red', 'blue', 'yellow', 'black']
-const EXAMPLES = ['하루 10쪽 읽기', '물 2L 마시기', '30분 걷기']
 
 export function NewChallenge() {
   const used = challenges.value.filter((c) => c.status === 'active').length
   const [name, setName] = useState('')
+  const [tiny, setTiny] = useState('')
+  const [more, setMore] = useState(false)
   const [ex, setEx] = useState(extras(''))
   const [touched, setTouched] = useState(false)
   const [unit, setUnit] = useState(unitFor(''))
@@ -22,6 +24,8 @@ export function NewChallenge() {
   const [color, setColor] = useState(COLS[used % 4])
 
   const onName = (v) => {
+    // 직접 쓴 게 아니면 새 이름에 맞는 예시로 바꾼다
+    if (!name || !tiny || tinyIdeas(name).includes(tiny)) setTiny(v ? tinyIdeas(v)[0] : '')
     setName(v)
     const e = extras(v)
     if (!touched) setEx(e)
@@ -35,7 +39,7 @@ export function NewChallenge() {
   const save = () => {
     const id = uid()
     saveChallenge({
-      id, name: name.trim(), shape, color, rule: ruleNow ? ruleText(rd) : '',
+      id, name: name.trim(), shape, color, rule: ruleNow ? ruleText(rd) : '', tiny: tiny.trim(),
       trackAmount: ex.amount, unit: ex.amount ? unit : '', trackTime: ex.time, trackMemo: ex.memo, trackCondition: ex.condition,
     })
     location.replace('#c/' + id)
@@ -57,11 +61,23 @@ export function NewChallenge() {
       <div class="layer">
         <TopBar onBack={back} close title="새 도전" />
         <div class="page scroll">
-          <div class="label" style="margin-top:16px">1. 무엇을 100번 할까요?</div>
-          <input class="field" style="margin-top:8px" value={name} onInput={(e) => onName(e.currentTarget.value)} placeholder="예: 하루 10쪽 읽기" maxLength={30} />
-          {!name && <div class="chips" style="margin-top:8px">{EXAMPLES.map((x) => <button class="chip" onClick={() => onName(x)}>{x}</button>)}</div>}
+          <div class="label" style="margin-top:16px">무엇을 100번 할까요?</div>
+          <input class="field" style="margin-top:8px" value={name} onInput={(e) => onName(e.currentTarget.value)} placeholder="예: 책 읽기" maxLength={30} />
+          {!name && <>
+            <div class="label" style="margin-top:28px">이렇게 작게 시작해요</div>
+            <TinyExamples onPick={(p) => { onName(p.name); setShape(p.shape); setColor(p.color) }} />
+          </>}
+          {name && <>
+            <div class="label" style="margin-top:28px">이것만 해도 {ruleNow ? '0.5번' : '1번'}</div>
+            <TinyPicker key={tinyIdeas(name)[0]} name={name} value={tiny} onChange={setTiny} worth={ruleNow ? '0.5번' : '1번'} shape={shape} color={color} />
+            <button class="row" aria-expanded={more} onClick={() => setMore(!more)} style="width:100%;margin-top:24px;padding:14px 0;border:0;border-top:1.5px solid #111;border-bottom:1.5px solid #111;background:transparent;text-align:left">
+              <span style="flex:1"><span class="b" style="display:block;font-size:15px">나머지는 골라 뒀어요</span><span class="t12 soft" style="display:block;margin-top:2px">남길 것, 1번의 기준, 기호</span></span>
+              <span class="t13 b" style="text-decoration:underline;text-underline-offset:3px">{more ? '접기' : '바꾸기'}</span>
+            </button>
+          </>}
+          {name && more && <>
 
-          <div class="label" style="margin-top:28px">2. +1 할 때 함께 남길 것 <small>이름에 맞춰 골라 뒀어요</small></div>
+          <div class="label" style="margin-top:28px">+1 할 때 함께 남길 것 <small>이름에 맞춰 골라 뒀어요</small></div>
           <div class="card shadow" style="margin-top:8px">
             <div style="margin-top:-1.5px">
               <Check on={ex.amount} title="숫자" sub="읽은 쪽수, 푼 문제 수처럼" onClick={() => { setTouched(true); setEx({ ...ex, amount: !ex.amount }) }}>
@@ -75,11 +91,11 @@ export function NewChallenge() {
             <Check on={ex.condition} title="컨디션" sub="낮음, 보통, 좋음 중에 골라요" onClick={() => { setTouched(true); setEx({ ...ex, condition: !ex.condition }) }} />
           </div>
 
-          <div class="label" style="margin-top:28px">3. 한 칸은 어느 정도로 셀까요?</div>
+          <div class="label" style="margin-top:28px">1번은 어느 정도로 셀까요?</div>
           <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
             <Choice on={!ruleNow} title="일단 해 보고 정할게요" onClick={() => setRuleNow(false)}
-              sub={ex.amount || ex.time ? '하기만 하면 한 칸이에요. 몇 번 해 보면 알맞은 숫자를 제안해 드릴게요.' : '하기만 하면 한 칸이에요. 기준은 나중에 메뉴에서 정할 수 있어요.'} />
-            <Choice on={ruleNow} title="지금 정할게요" sub={ruleNow ? null : '이만큼 하면 한 칸, 덜 해도 반 칸으로 세요.'} onClick={() => setRuleNow(true)}>
+              sub={ex.amount || ex.time ? '하기만 하면 1번이에요. 몇 번 해 보면 알맞은 숫자를 제안해 드릴게요.' : '하기만 하면 1번이에요. 기준은 나중에 메뉴에서 정할 수 있어요.'} />
+            <Choice on={ruleNow} title="지금 정할게요" sub={ruleNow ? null : '이만큼 하면 1번, 조금만 해도 0.5번으로 세요.'} onClick={() => setRuleNow(true)}>
               {ruleNow && <div style="padding:14px 0 0 34px">
                 <RuleEditor d={rd} units={ruleUnits(unit, ex.amount)} shape={shape} color={color} onChange={(d) => { setRuleTouched(true); setRd(d) }} />
                 {!ruleTouched && /\d/.test(name) && <div class="t12 muted" style="margin-top:8px">도전 이름에서 {rd.n}{rd.u}을 읽어 왔어요.</div>}
@@ -87,13 +103,14 @@ export function NewChallenge() {
             </Choice>
           </div>
 
-          <div class="label" style="margin-top:28px">4. 이 도전의 기호 <small>홈과 도장판에 찍혀요</small></div>
+          <div class="label" style="margin-top:28px">이 도전의 기호 <small>홈과 도장판에 찍혀요</small></div>
           <div class="row" style="gap:10px;margin-top:10px">
             {SHAPES.map((s) => <button aria-label={s} onClick={() => setShape(s)} style={`flex:1;height:60px;border:${shape === s ? 3 : 1.5}px solid #111;background:${shape === s ? 'var(--yellow)' : '#fff'};display:flex;align-items:center;justify-content:center`}><Emblem shape={s} color="black" size={26} /></button>)}
           </div>
           <div class="row" style="gap:10px;margin-top:10px">
             {COLS.map((c) => <button aria-label={c} onClick={() => setColor(c)} style={`flex:1;height:52px;border:${color === c ? 3 : 1.5}px solid #111;background:#fff;display:flex;align-items:center;justify-content:center`}><Emblem shape={shape} color={c} size={26} /></button>)}
           </div>
+          </>}
         </div>
       </div>
       <div class="bottom"><button class="btn blue" disabled={!ok} onClick={save}>도전 시작하기</button></div>

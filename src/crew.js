@@ -26,8 +26,8 @@ export const LOOKS = [
   { id: 'bc', kind: 'circle', color: 'blue', label: '파란 원' }, { id: 'rt', kind: 'tri', color: 'red', label: '빨간 세모' },
 ]
 export const look = (id) => LOOKS.find((l) => l.id === id) || LOOKS[0]
-export const CHEERS = [['a', '잘했어'], ['b', '꾸준해'], ['c', '한 칸 더']]
-export const CHEERS_NOT = ['힘내', '오늘 같이 하자', '한 칸만 채우자']
+export const CHEERS = [['a', '잘했어'], ['b', '꾸준해'], ['c', '한 번 더']]
+export const CHEERS_NOT = ['힘내', '오늘 같이 하자', '한 번만 해 보자']
 
 export const me = signal(null)
 onAuthStateChanged(auth, (u) => { me.value = u ? u.uid : null })

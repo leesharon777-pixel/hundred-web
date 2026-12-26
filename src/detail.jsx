@@ -5,6 +5,7 @@ import {
 } from './store.js'
 import { syncMe } from './crew.js'
 import { TopBar, Dots, Stamp, Sheet, Num, col, Emblem } from './ui.jsx'
+import { TinyPicker } from './tiny.jsx'
 import { RuleEditor, RuleSuggest } from './rule.jsx'
 import { again, openComplete } from './complete.jsx'
 import { go, back } from './nav.js'
@@ -15,6 +16,7 @@ export function Detail({ cid, toast }) {
   const [sheet, setSheet] = useState(null)
   const [name, setName] = useState(c?.name || '')
   const [rd, setRd] = useState(null)
+  const [tiny, setTiny] = useState('')
   const recs = c ? roundRecords(c) : []
   const sg = c && c.status === 'active' && total(recs) < 100 ? suggestion(c, recs) : null
   const [asked, setAsked] = useState(false)
@@ -50,7 +52,7 @@ export function Detail({ cid, toast }) {
             </svg>
           </div>
           <div class="t13" style="margin-top:8px">{c.round > 1 ? `${c.round}판째, ` : ''}{started ? `${dateLabel(started)}에 시작해 ${Math.floor((Date.now() - started) / 864e5) + 1}일째` : '첫 도장을 기다리고 있어요'}</div>
-          {c.rule && <div class="t12 soft">한 칸의 기준은 {c.rule}</div>}
+          {c.rule && <div class="t12 soft">1번의 기준은 {c.rule}</div>}
 
           <div class="card" style="margin-top:16px;padding:14px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;justify-items:center">
             {Array.from({ length: g }, (_, i) => <Stamp shape={c.shape} color={c.color} kind={cells[i] || 'E'} size={24} ring={i === cells.length - 1 && dayOf(recs[recs.length - 1]?.at || 0) === dayOf(Date.now())} />)}
@@ -59,7 +61,7 @@ export function Detail({ cid, toast }) {
           <div class="row" style="margin-top:12px;gap:0">
             <Stat label="이번 주" value={`${weekCount(recs)}번`} dark />
             <Stat label="오늘" value={`${todayCount(recs)}번`} />
-            <Stat label="누적" value={c.trackAmount ? `${sumAmount.toLocaleString('ko-KR')}${c.unit}` : `${fmt(cum)}칸`} yellow />
+            <Stat label="누적" value={c.trackAmount ? `${sumAmount.toLocaleString('ko-KR')}${c.unit}` : `${fmt(cum)}번`} yellow />
           </div>
 
           <div style="margin-top:28px">
@@ -70,7 +72,7 @@ export function Detail({ cid, toast }) {
                 <button onClick={() => go(`rec/${c.id}/${r.id}`)} class="row" style={`width:100%;gap:12px;padding:12px 16px;border:0;background:transparent;text-align:left;${i ? 'border-top:1.5px solid #111' : ''}`}>
                   <Stamp shape={c.shape} color={c.color} kind={r.full ? 'F' : 'H'} size={20} />
                   <span style="flex:1;min-width:0"><span class="t14 b">{dateLabel(r.at)} {timeLabel(r.at)}</span>
-                    <span class="t12 soft" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{[r.amount ? r.amount + c.unit : '', r.minutes ? r.minutes + '분' : '', r.memo].filter(Boolean).join(', ') || (r.full ? '한 칸' : '반 칸')}</span></span>
+                    <span class="t12 soft" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{[r.amount ? r.amount + c.unit : '', r.minutes ? r.minutes + '분' : '', r.memo, r.small ? '작게 했어요' : ''].filter(Boolean).join(', ') || (r.full ? '1번' : '0.5번')}</span></span>
                   <span class="t12 muted">고치기</span>
                 </button>
               ))}
@@ -86,13 +88,20 @@ export function Detail({ cid, toast }) {
       {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" role="menu">
         <button onClick={() => { setMenu(false); setName(c.name); setSheet('rename') }}>이름 바꾸기</button>
         <button onClick={() => { setMenu(false); setSheet('mark') }}>모양 바꾸기</button>
-        <button onClick={() => { setMenu(false); openRule() }}>{c.rule ? '한 번의 기준 바꾸기' : '한 번의 기준 정하기'}</button>
+        <button onClick={() => { setMenu(false); openRule() }}>{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</button>
+        <button onClick={() => { setMenu(false); setTiny(c.tiny || ''); setSheet('tiny') }}>{c.tiny ? '작은 시작 바꾸기' : '작은 시작 정하기'}</button>
         {c.status === 'active' && <button onClick={() => { setMenu(false); setSheet('drop') }}>잠시 내려놓기</button>}
         <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('delete') }}>이 도전 지우기</button>
       </div></>}
 
       <Sheet open={sheet === 'mark'} onClose={() => setSheet(null)}>
         {sheet === 'mark' && <MarkPicker c={c} onDone={(shape, color) => { updateChallenge(c.id, { shape, color }); setSheet(null) }} />}
+      </Sheet>
+      <Sheet open={sheet === 'tiny'} onClose={() => setSheet(null)}>
+        <h2 class="h" style="font-size:24px">이것만 해도 {c.rule ? '0.5번' : '1번'}</h2>
+        {sheet === 'tiny' && <TinyPicker name={c.name} value={tiny} onChange={setTiny} worth={c.rule ? '0.5번' : '1번'} shape={c.shape} color={c.color} />}
+        <button class="btn" style="margin-top:16px" disabled={!tiny.trim()} onClick={() => { updateChallenge(c.id, { tiny: tiny.trim() }); setSheet(null) }}>정하기</button>
+        {c.tiny && <button class="ghost" onClick={() => { updateChallenge(c.id, { tiny: '' }); setSheet(null) }}>홈에서 안 보이게 하기</button>}
       </Sheet>
       <Sheet open={sheet === 'rename'} onClose={() => setSheet(null)}>
         <h2 class="h" style="font-size:24px">이름 바꾸기</h2>
@@ -101,7 +110,7 @@ export function Detail({ cid, toast }) {
       </Sheet>
 
       <Sheet open={sheet === 'rule' && rd} onClose={() => setSheet(null)}>
-        <h2 class="h" style="font-size:24px">{c.rule ? '한 번의 기준 바꾸기' : '한 번의 기준 정하기'}</h2>
+        <h2 class="h" style="font-size:24px">{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</h2>
         <p class="t14 soft" style="margin:6px 0 16px;line-height:1.5">이미 찍은 도장은 그대로 두고, 다음 기록부터 새 기준으로 세요.</p>
         {rd && <RuleEditor d={rd} units={ruleUnits(c.unit, c.trackAmount)} shape={c.shape} color={c.color} onChange={setRd} />}
         <button class="btn" style="margin-top:16px" onClick={() => { updateChallenge(c.id, { rule: ruleText(rd) }); setSheet(null) }}>정하기</button>
