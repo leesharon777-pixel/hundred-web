@@ -2,6 +2,7 @@ import { challenges, records, roundRecords, total, fmt, todayCount, due, goal, a
 import { onRecord, rooms } from './crew.js'
 import { Emblem, Num, col } from './ui.jsx'
 import { Badge, myBadges } from './badges.jsx'
+import { openComplete } from './complete.jsx'
 import { go } from './nav.js'
 
 export function Home({ toast }) {
@@ -82,13 +83,15 @@ function Card({ c, onPlus }) {
         <div style="flex:1;min-width:0">
           <div class="b" style="font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{c.name}</div>
           <div class="row" style="gap:8px;margin-top:2px">
-            <span class="h" style="font-size:24px">{fmt(t)}<span class="u5">/{g}</span></span>
+            <span class="h" style="font-size:24px;white-space:nowrap">{fmt(t)}<span class="u5">/{g}</span></span>
             {d && <span class="t12 b" style="border:1.5px solid #111;padding:0 4px;background:#fff">{d.status}</span>}
-            {!d && tc > 0 && <span class="t12 soft">오늘 {tc}번</span>}
+            {!d && t < 100 && tc > 0 && <span class="t12 soft">오늘 {tc}번</span>}
           </div>
         </div>
-        <button aria-label={`${c.name} 한 번 더`} onClick={(e) => onPlus(c, e)}
-          style="width:64px;height:44px;border:2px solid #111;border-radius:22px;background:#fff;box-shadow:3px 3px 0 #111;font-family:'Hanbit';font-size:18px">+1</button>
+        {t >= 100 ? <button onClick={(e) => { e.stopPropagation(); openComplete(c) }}
+          style="height:44px;padding:0 14px;border:2px solid #111;border-radius:22px;background:var(--yellow);box-shadow:3px 3px 0 #111;font-size:14px;font-weight:700;white-space:nowrap">다 채웠어요</button>
+        : <button aria-label={`${c.name} 한 번 더`} onClick={(e) => onPlus(c, e)}
+          style="width:64px;height:44px;border:2px solid #111;border-radius:22px;background:#fff;box-shadow:3px 3px 0 #111;font-family:'Hanbit';font-size:18px">+1</button>}
       </div>
       <div style="margin-top:12px;height:8px;background:rgba(17,17,17,.12);border-radius:4px;position:relative">
         <div style={`height:8px;border-radius:4px;width:${Math.min(100, (t / g) * 100)}%;background:${c.color === 'yellow' ? '#111' : col(c.color)}`} />
