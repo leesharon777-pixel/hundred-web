@@ -1,7 +1,9 @@
 // 배지와 명예의 전당. 배지 그림은 시안 판 "보관함 · 명예의 전당"과 같다
-import { challenges, records, cumulative, fmtN, TIERS, TIER_NAMES } from './store.js'
+import { challenges, records, cumulative, roundRecords, roundsDone, total, fmt, fmtN, dateLabel, updateChallenge, TIERS, TIER_NAMES } from './store.js'
+import { syncMe } from './crew.js'
+import { again } from './complete.jsx'
 import { Emblem, TopBar } from './ui.jsx'
-import { back } from './nav.js'
+import { go, back } from './nav.js'
 
 const TIER_MEANS = ['첫 시작', '몸이 기억해요', '100번 완주', '천 번의 반복']
 
@@ -110,13 +112,21 @@ const since = (cid) => {
   return `${y === new Date().getFullYear() ? '' : y + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일에 시작`
 }
 
-export function Fame() {
+function Tabs({ drop, n }) {
+  const tab = (on, label, to) => <button role="tab" aria-selected={on} onClick={() => location.replace(to)}>{label}</button>
+  return <div class="page"><div class="tabs" role="tablist">{tab(!drop, '명예의 전당', '#badges')}{tab(drop, `내려놓은 도전${n ? ' ' + n : ''}`, '#badges/drop')}</div></div>
+}
+
+export function Fame({ tab, toast }) {
+  const dropped = challenges.value.filter((c) => c.status === 'dropped').sort((a, b) => (b.droppedAt || 0) - (a.droppedAt || 0))
+  if (tab === 'drop') return <Dropped list={dropped} toast={toast} />
   const { list, count, top } = myBadges()
   const best = list[0]
   const grand = list.reduce((s, x) => s + x.cum, 0)
   return (
     <div class="screen fame">
-      <TopBar onBack={back} title="명예의 전당" />
+      <TopBar onBack={back} title="보관함" />
+      <Tabs n={dropped.length} />
       <div class="page" style="padding-bottom:calc(40px + var(--bottom))">
         <div style="text-align:center;padding-top:20px">
           <div class="t13 dim">지금까지 쌓은 기록</div>
@@ -141,13 +151,37 @@ export function Fame() {
         </div>
 
         {list.length > 0 && <div class="row" style="justify-content:space-between;margin-top:28px"><h2 style="margin:0;font-size:15px">도전별 업적</h2><span class="t12 dim">가장 높은 배지를 크게 보여줘요</span></div>}
-        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">{list.map((x) => <FameCard {...x} />)}</div>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">{list.map((x) => <FameCard {...x} toast={toast} />)}</div>
       </div>
     </div>
   )
 }
 
-function FameCard({ c, cum, top }) {
+function Dropped({ list, toast }) {
+  return (
+    <div class="screen">
+      <TopBar onBack={back} title="보관함" />
+      <Tabs drop n={list.length} />
+      <div class="page" style="padding-bottom:calc(40px + var(--bottom))">
+        <p class="t14 soft" style="line-height:1.6;margin:20px 0 12px">{list.length ? <>잠시 내려놓은 도전이에요.<br />찍은 도장은 그대로 있어요.</> : <>내려놓은 도전이 없어요.<br />쉬고 싶은 도전은 도전 화면의 ⋮ 메뉴에서 잠시 내려놓을 수 있어요.</>}</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          {list.map((c) => <div class="card" style="padding:16px">
+            <button class="row" style="width:100%;gap:14px;padding:0;border:0;background:transparent;text-align:left" onClick={() => go('c/' + c.id)}>
+              <Emblem shape={c.shape} color={c.color} size={30} />
+              <span style="flex:1;min-width:0"><span class="b" style="display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{c.name}</span>
+                <span class="h" style="display:block;font-size:24px">{fmt(total(roundRecords(c)))}<span class="u5">/100</span></span></span>
+            </button>
+            {c.droppedAt && <div class="t12 soft" style="margin-top:8px">{dateLabel(c.droppedAt)}에 내려놓았어요</div>}
+            <button class="btn white" style="height:48px;margin-top:12px" onClick={() => { updateChallenge(c.id, { status: 'active' }); syncMe(); toast(`${c.name}, 다시 이어가요`) }}>다시 이어서 하기</button>
+          </div>)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FameCard({ c, cum, top, toast }) {
+  const boards = roundsDone(c)
   const next = TIERS[top + 1]; const prev = top < 0 ? 0 : TIERS[top]
   const pct = next ? ((cum - prev) / (next - prev)) * 100 : 100
   return (
@@ -158,7 +192,7 @@ function FameCard({ c, cum, top }) {
           <div class="row" style="gap:6px"><span class={c.color === 'black' ? 'on-dark' : ''} style="display:flex"><Emblem shape={c.shape} color={c.color} size={12} /></span>
             <span class="b" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{c.name}</span></div>
           <div class="h" style="font-size:26px;margin-top:2px">{fmtN(cum)}<span class="u5"> 번</span></div>
-          <div class="t12 dim">{since(c.id)}</div>
+          <div class="t12 dim">{since(c.id)}{boards > 0 && `, ${boards}판 완주`}</div>
         </div>
       </div>
       <div class="row" style="gap:8px;margin-top:14px" role="img" aria-label={top < 0 ? '아직 받은 배지가 없어요' : `받은 배지 ${TIER_NAMES.slice(0, top + 1).join(', ')}`}>
@@ -166,6 +200,7 @@ function FameCard({ c, cum, top }) {
         <div style="flex:1;height:4px;border-radius:2px;background:rgba(242,239,232,.16);margin-left:4px"><div style={`height:4px;border-radius:2px;width:${pct}%;background:var(--yellow)`} /></div>
       </div>
       <div class="t12" style="margin-top:8px">{next ? `${TIER_NAMES[top + 1]} 배지까지 ${fmtN(next - cum)}번 남았어요` : '배지를 모두 모았어요'}</div>
+      {c.status === 'done' && <button class="pill" style="margin-top:12px" onClick={() => again(c, toast)}>한 판 더, {c.round + 1}판째</button>}
     </div>
   )
 }

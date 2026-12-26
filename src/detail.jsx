@@ -6,16 +6,17 @@ import {
 import { syncMe } from './crew.js'
 import { TopBar, Dots, Stamp, Sheet, Num, col, Emblem } from './ui.jsx'
 import { RuleEditor, RuleSuggest } from './rule.jsx'
+import { again, openComplete } from './complete.jsx'
 import { go, back } from './nav.js'
 
-export function Detail({ cid }) {
+export function Detail({ cid, toast }) {
   const c = challenges.value.find((x) => x.id === cid)
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState(null)
   const [name, setName] = useState(c?.name || '')
   const [rd, setRd] = useState(null)
   const recs = c ? roundRecords(c) : []
-  const sg = c ? suggestion(c, recs) : null
+  const sg = c && c.status === 'active' && total(recs) < 100 ? suggestion(c, recs) : null
   const [asked, setAsked] = useState(false)
   useEffect(() => { if (sg && !asked && !sheet) { setAsked(true); setSheet('suggest') } }, [sg])
   if (!c) return <div class="screen"><TopBar onBack={back} /><div class="page">이 도전은 지워졌어요.</div></div>
@@ -48,7 +49,7 @@ export function Detail({ cid }) {
               <text x="64" y="72" text-anchor="middle" font-family="Hanbit" font-size="22">{pct}%</text>
             </svg>
           </div>
-          <div class="t13" style="margin-top:8px">{started ? `${dateLabel(started)}에 시작해 ${Math.floor((Date.now() - started) / 864e5) + 1}일째` : '첫 도장을 기다리고 있어요'}</div>
+          <div class="t13" style="margin-top:8px">{c.round > 1 ? `${c.round}판째, ` : ''}{started ? `${dateLabel(started)}에 시작해 ${Math.floor((Date.now() - started) / 864e5) + 1}일째` : '첫 도장을 기다리고 있어요'}</div>
           {c.rule && <div class="t12 soft">한 칸의 기준은 {c.rule}</div>}
 
           <div class="card" style="margin-top:16px;padding:14px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;justify-items:center">
@@ -77,12 +78,16 @@ export function Detail({ cid }) {
           </div>
         </div>
       </div>
-      <div class="bottom"><button class="btn" onClick={() => go(`rec/${c.id}`)}>기록하기</button></div>
+      <div class="bottom">{c.status === 'dropped' ? <button class="btn" onClick={() => { updateChallenge(c.id, { status: 'active' }); syncMe(); toast(`${c.name}, 다시 이어가요`) }}>다시 이어서 하기</button>
+        : c.status === 'done' ? <button class="btn" onClick={() => again(c, toast)}>한 판 더</button>
+          : t >= 100 ? <button class="btn" onClick={() => openComplete(c)}>다 채웠어요</button>
+            : <button class="btn" onClick={() => go(`rec/${c.id}`)}>기록하기</button>}</div>
 
       {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" role="menu">
         <button onClick={() => { setMenu(false); setName(c.name); setSheet('rename') }}>이름 바꾸기</button>
         <button onClick={() => { setMenu(false); setSheet('mark') }}>모양 바꾸기</button>
         <button onClick={() => { setMenu(false); openRule() }}>{c.rule ? '한 번의 기준 바꾸기' : '한 번의 기준 정하기'}</button>
+        {c.status === 'active' && <button onClick={() => { setMenu(false); setSheet('drop') }}>잠시 내려놓기</button>}
         <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('delete') }}>이 도전 지우기</button>
       </div></>}
 
@@ -108,6 +113,13 @@ export function Detail({ cid }) {
           onSet={() => { updateChallenge(c.id, { rule: `${sg.n}${sg.u} 이상` }); setSheet(null) }}
           onEdit={() => { setRd({ n: sg.n, u: sg.u }); setSheet('rule') }}
           onSkip={() => { skipSuggestion(c, recs.length); setSheet(null) }} />}
+      </Sheet>
+
+      <Sheet open={sheet === 'drop'} onClose={() => setSheet(null)}>
+        <h2 class="h" style="font-size:24px">잠시 내려놓을까요?</h2>
+        <p class="t14 soft" style="margin:8px 0 16px;line-height:1.5">찍은 도장은 그대로 있어요. 홈에서 배지 칸을 열면 "내려놓은 도전"에 있고, 언제든 이어서 할 수 있어요.</p>
+        <button class="btn" onClick={() => { updateChallenge(c.id, { status: 'dropped', droppedAt: Date.now() }); syncMe(); toast(`${c.name}, 잠시 내려놓았어요`); location.replace('#') }}>내려놓기</button>
+        <button class="ghost" style="margin-top:8px" onClick={() => setSheet(null)}>계속 하기</button>
       </Sheet>
 
       <Sheet open={sheet === 'delete'} onClose={() => setSheet(null)}>
