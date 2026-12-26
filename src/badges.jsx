@@ -3,7 +3,7 @@ import { challenges, records, cumulative, fmtN, TIERS, TIER_NAMES } from './stor
 import { Emblem, TopBar } from './ui.jsx'
 import { back } from './nav.js'
 
-const TIER_MEANS = ['첫 시작', '몸이 기억해요', '100칸 완주', '천 번의 반복']
+const TIER_MEANS = ['첫 시작', '몸이 기억해요', '100번 완주', '천 번의 반복']
 
 /** 배지 그림(SVG 글자). locked: 'dark' 어두운 바탕의 빈 자리 · 'light' 밝은 바탕의 빈 자리
  *  10 빨간 원판 가운데 처음 찍힌 점 / 30 점점 높아지는 계단 / 100 해가 뜬 산 / 1000 우주선 둥근 창 */
