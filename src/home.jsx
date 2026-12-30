@@ -95,9 +95,9 @@ function Card({ c, onPlus }) {
         <Emblem shape={c.shape} color={c.color} size={30} />
         <div style="flex:1;min-width:0">
           <div class="b" style="font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{c.name}</div>
-          <div class="row" style="gap:8px;margin-top:2px">
+          <div class="row" style="gap:2px 6px;margin-top:2px;flex-wrap:wrap">
             <span class="h" style="font-size:24px;white-space:nowrap">{fmt(t)}<span class="u5">/{g}</span></span>
-            {d && <span class="t12 b" style="border:1.5px solid #111;padding:0 4px;background:#fff">{d.status}</span>}
+            {d && <span class="t12 b" style="border:1.5px solid #111;padding:0 4px;background:#fff;white-space:nowrap">{d.status}</span>}
             {!d && t < 100 && tc > 0 && <span class="t12 soft">오늘 {tc}번</span>}
           </div>
         </div>

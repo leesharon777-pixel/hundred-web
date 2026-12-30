@@ -54,7 +54,7 @@ export function Detail({ cid, toast }) {
           <div class="t13" style="margin-top:8px">{c.round > 1 ? `${c.round}판째, ` : ''}{started ? `${dateLabel(started)}에 시작해 ${Math.floor((Date.now() - started) / 864e5) + 1}일째` : '첫 도장을 기다리고 있어요'}</div>
           {c.rule && <div class="t12 soft">1번의 기준은 {c.rule}</div>}
 
-          <div class="card" style="margin-top:16px;padding:14px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;justify-items:center">
+          <div class="card" style="margin-top:16px;padding:14px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px 0;justify-items:center">
             {Array.from({ length: g }, (_, i) => <Stamp shape={c.shape} color={c.color} kind={cells[i] || 'E'} size={24} ring={i === cells.length - 1 && dayOf(recs[recs.length - 1]?.at || 0) === dayOf(Date.now())} />)}
           </div>
 
