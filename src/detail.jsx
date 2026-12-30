@@ -62,7 +62,7 @@ export function Detail({ cid, toast }) {
           <div class="row" style="margin-top:12px;gap:0">
             <Stat label="이번 주" value={`${weekCount(recs)}번`} dark />
             <Stat label="오늘" value={`${todayCount(recs)}번`} />
-            <Stat label="누적" value={c.trackAmount ? `${sumAmount.toLocaleString('ko-KR')}${c.unit}` : `${fmt(cum)}번`} yellow />
+            <Stat label="지금까지" value={c.trackAmount ? `${sumAmount.toLocaleString('ko-KR')}${c.unit}` : `${fmt(cum)}번`} yellow />
           </div>
 
           <div style="margin-top:28px">
@@ -131,7 +131,7 @@ export function Detail({ cid, toast }) {
 
       <Sheet open={sheet === 'drop'} onClose={() => setSheet(null)}>
         <h2 class="h" style="font-size:24px">잠시 내려놓을까요?</h2>
-        <p class="t14 soft" style="margin:8px 0 16px;line-height:1.5">찍은 도장은 그대로 있어요. 홈에서 배지 칸을 열면 "내려놓은 도전"에 있고, 언제든 이어서 할 수 있어요.</p>
+        <p class="t14 soft" style="margin:8px 0 16px;line-height:1.5">찍은 도장은 그대로 있어요. 홈에서 배지를 누르면 보관함이 열리고, 거기서 언제든 이어서 할 수 있어요.</p>
         <button class="btn" onClick={() => { updateChallenge(c.id, { status: 'dropped', droppedAt: Date.now() }); syncMe(); toast(`${c.name}, 잠시 내려놓았어요`); location.replace('#') }}>내려놓기</button>
         <button class="ghost" style="margin-top:8px" onClick={() => setSheet(null)}>계속 하기</button>
       </Sheet>

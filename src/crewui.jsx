@@ -94,7 +94,7 @@ function RoomCard({ rid }) {
         <span style="flex:1" />
         {stampedN > 0 ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 {stampedN}명 찍음</span> : <span class="t12 muted">아직 아무도 안 찍었어요</span>}
       </div>
-      <div class="t12 soft" style="margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{mine.length ? '내가 공개한 도전: ' + mine.map((c) => c.name).join(', ') : '공개한 도전이 없어요'}</div>
+      <div class="t12 soft" style="margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{mine.length ? '내가 보여 주는 도전: ' + mine.map((c) => c.name).join(', ') : '보여 주는 도전이 없어요'}</div>
     </button>
   )
 }
@@ -183,8 +183,8 @@ function Join({ start = 0, making0 = false, onExit }) {
       </div>}
 
       {step === 3 && <div class="page scroll" style="padding-top:16px">
-        <h1 class="h" style="font-size:28px">공개할 도전 고르기</h1>
-        <p class="t14 soft" style="margin:10px 0 0;line-height:1.6">이 방 친구들에게 보여 줄 도전을 골라요. 도전 이름과 횟수만 보이고, 메모는 나만 봐요.</p>
+        <h1 class="h" style="font-size:28px">보여 줄 도전 고르기</h1>
+        <p class="t14 soft" style="margin:10px 0 0;line-height:1.6">도전 이름과 횟수가 이 방 친구들에게 보여요. 메모와 사진은 기록할 때 켠 것만 보여요.</p>
         <SharePicker items={actives} picked={picked} onChange={setPicked} />
         {err && <div class="t13" style="color:var(--red);margin-top:16px">{err}</div>}
       </div>}
@@ -294,7 +294,7 @@ function Room({ toast }) {
 
       <div style="background:var(--cream);color:#111;padding:20px 24px calc(40px + var(--bottom));border-top:3px solid #111;min-height:calc(100dvh - 452px)">
         <div class="t12 soft">모자 쓴 친구는 오늘 도장을 찍은 친구예요. 누르면 응원할 수 있어요.</div>
-        <div class="b" style="margin-top:16px">도전 현황</div>
+        <div class="b" style="margin-top:16px">친구들의 도전</div>
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
           {sorted.map((m) => {
             const line = posts.find((p) => p.uid === m.uid && p.line && now - p.at < dayMs)?.line
@@ -305,7 +305,7 @@ function Room({ toast }) {
                 <div class="row" style="gap:10px">
                   <Figure id={m.look} face={m.face} size={22} />
                   <span class="b" style="flex:1">{m.uid === uid ? '나' : m.name}</span>
-                  {stamped(m) ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 찍음</span> : <span class="t12 muted">아직</span>}
+                  {stamped(m) ? <span class="t12 b" style="background:var(--yellow);border:1.5px solid #111;padding:0 6px">오늘 찍음</span> : null}
                 </div>
                 {(m.challenges || []).map((c) => (
                   <div style="margin-top:10px">
@@ -325,21 +325,21 @@ function Room({ toast }) {
 
       {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" style="color:#111">
         <button onClick={() => { setMenu(false); setSheet('look') }}>내 모양 바꾸기</button>
-        <button onClick={() => { setMenu(false); setPicked(shared()); setSheet('share') }}>공개 도전 바꾸기</button>
+        <button onClick={() => { setMenu(false); setPicked(shared()); setSheet('share') }}>보여 줄 도전 바꾸기</button>
         <button onClick={() => { setMenu(false); invite() }}>친구 초대</button>
         <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('leave') }}>방 나가기</button>
       </div></>}
 
       <Sheet open={!!target} onClose={() => setWho(null)}>
         {target && <div style="color:#111">
-          <div class="row" style="gap:12px"><Figure id={target.look} face={target.face} size={40} hat={stamped(target)} /><div><div class="h" style="font-size:24px">{target.uid === uid ? '나' : target.name}</div><div class="t13 soft">{stamped(target) ? '오늘 도장을 찍었어요' : '아직 오늘 도장 전이에요'}</div></div></div>
+          <div class="row" style="gap:12px"><Figure id={target.look} face={target.face} size={40} hat={stamped(target)} /><div><div class="h" style="font-size:24px">{target.uid === uid ? '나' : target.name}</div>{stamped(target) && <div class="t13 soft">오늘 도장을 찍었어요</div>}</div></div>
           {(target.challenges || []).map((c) => <div class="row t14" style="justify-content:space-between;margin-top:12px"><span>{c.name}</span><span class="h">{fmt(c.n)}/{c.goal}</span></div>)}
           {target.uid === uid && <div class="row" style="gap:10px;margin-top:20px">
             <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setSheet('look') }}>내 모양 바꾸기</button>
-            <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setPicked(shared()); setSheet('share') }}>공개 도전 바꾸기</button></div>}
-          {target.uid !== uid && <><div class="t13 b" style="margin-top:20px">한마디 보내기</div>
+            <button class="btn white" style="height:48px;font-size:15px" onClick={() => { setWho(null); setPicked(shared()); setSheet('share') }}>보여 줄 도전 바꾸기</button></div>}
+          {target.uid !== uid && <><div class="t13 b" style="margin-top:20px">응원 보내기</div>
             <CheerTags labels={stamped(target) ? CHEERS.map((x) => x[1]) : CHEERS_NOT} onPick={(l) => cheer(target, l)} />
-            <div class="t12 soft" style="margin-top:6px">누르면 바로 보내지고, 방에서 내 캐릭터가 대신 말해 줘요.</div></>}
+            <div class="t12 soft" style="margin-top:6px">누르면 바로 보내고, 방에서 내 캐릭터가 대신 말해 줘요.</div></>}
         </div>}
       </Sheet>
       {(() => {
@@ -376,7 +376,7 @@ function Room({ toast }) {
         }} />}
       </Sheet>
       <Sheet open={sheet === 'share'} onClose={() => setSheet(null)}>
-        <div style="color:#111"><h2 class="h" style="font-size:24px">공개 도전 바꾸기</h2>
+        <div style="color:#111"><h2 class="h" style="font-size:24px">보여 줄 도전 바꾸기</h2>
           <SharePicker items={challenges.value.filter((c) => c.status === 'active')} picked={picked} onChange={setPicked} />
           <button class="btn" style="margin-top:16px" onClick={() => { setShared(rid, picked); syncMe(); setSheet(null) }}>바꾸기</button></div>
       </Sheet>
