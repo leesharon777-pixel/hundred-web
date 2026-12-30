@@ -5,7 +5,7 @@ import { again } from './complete.jsx'
 import { Emblem, TopBar } from './ui.jsx'
 import { go, back } from './nav.js'
 
-const TIER_MEANS = ['첫 시작', '몸이 기억해요', '100번 완주', '천 번의 반복']
+const TIER_MEANS = ['첫 시작', '몸이 기억해요', '100번 채움', '천 번의 반복']
 
 /** 배지 그림(SVG 글자). locked: 'dark' 어두운 바탕의 빈 자리 · 'light' 밝은 바탕의 빈 자리
  *  10 빨간 원판 가운데 처음 찍힌 점 / 30 점점 높아지는 계단 / 100 해가 뜬 산 / 1000 우주선 둥근 창 */
@@ -135,7 +135,7 @@ export function Fame({ tab, toast }) {
           <div style="height:210px;margin-top:8px;display:flex;align-items:center;justify-content:center">
             <Badge k={Math.max(0, top)} size={150} locked={top < 0 && 'dark'} top={top >= 0} />
           </div>
-          <div class="t12 b" style="color:var(--yellow)">{top < 0 ? '첫 배지 자리' : '가장 높은 업적'}</div>
+          <div class="t12 b" style="color:var(--yellow)">{top < 0 ? '첫 배지 자리' : '가장 높은 배지'}</div>
           {top >= 0 && <div class="h" style="font-size:24px;margin-top:4px">{best.c.name} {fmtN(TIERS[top])}<span class="u">번</span></div>}
           {top >= 0 && <div class="t12 dim" style="margin-top:4px">{since(best.c.id)}</div>}
         </div>
@@ -150,7 +150,7 @@ export function Fame({ tab, toast }) {
           ))}
         </div>
 
-        {list.length > 0 && <div class="row" style="justify-content:space-between;margin-top:28px"><h2 style="margin:0;font-size:15px">도전별 업적</h2><span class="t12 dim">가장 높은 배지를 크게 보여줘요</span></div>}
+        {list.length > 0 && <div class="row" style="justify-content:space-between;margin-top:28px"><h2 style="margin:0;font-size:15px">도전별 배지</h2><span class="t12 dim">가장 높은 것을 크게 보여 줘요</span></div>}
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">{list.map((x) => <FameCard {...x} toast={toast} />)}</div>
       </div>
     </div>
@@ -192,7 +192,7 @@ function FameCard({ c, cum, top, toast }) {
           <div class="row" style="gap:6px"><span class={c.color === 'black' ? 'on-dark' : ''} style="display:flex"><Emblem shape={c.shape} color={c.color} size={12} /></span>
             <span class="b" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{c.name}</span></div>
           <div class="h" style="font-size:26px;margin-top:2px">{fmtN(cum)}<span class="u5"> 번</span></div>
-          <div class="t12 dim">{since(c.id)}{boards > 0 && `, ${boards}판 완주`}</div>
+          <div class="t12 dim">{since(c.id)}{boards > 0 && `, ${boards}판 다 채웠어요`}</div>
         </div>
       </div>
       <div class="row" style="gap:8px;margin-top:14px" role="img" aria-label={top < 0 ? '아직 받은 배지가 없어요' : `받은 배지 ${TIER_NAMES.slice(0, top + 1).join(', ')}`}>

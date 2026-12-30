@@ -43,7 +43,7 @@ export function TinyPicker({ name, value, onChange, worth, shape, color }) {
         )
       })}
       {custom
-        ? <div class="row" style="gap:12px"><input class="field" style="flex:1;min-width:0" aria-label="제일 작게 하는 법" value={value} maxLength={16} placeholder="예: 앱 열어 보기" onInput={(e) => onChange(e.currentTarget.value)} />{mark}</div>
+        ? <div class="row" style="gap:12px"><input class="field" style="flex:1;min-width:0" aria-label="작은 시작" value={value} maxLength={16} placeholder="예: 앱 열어 보기" onInput={(e) => onChange(e.currentTarget.value)} />{mark}</div>
         : <button class="link" style="width:auto;align-self:flex-start;padding:0 8px 0 0" onClick={() => { setCustom(true); onChange('') }}>직접 쓰기</button>}
     </div>
   )
