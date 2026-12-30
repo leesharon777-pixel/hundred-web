@@ -23,7 +23,7 @@ const ruleBasis = (rule, unit) => {
  * 기록 방식 바꾸기: 1) 함께 남길 것 켜고 끄기 2) 무엇이 바뀌는지 한 번 알려 주기.
  * 1번의 기준은 바꾼 것에 걸릴 때만 2)에서 꺼낸다. 찍은 도장과 예전 값은 건드리지 않는다.
  */
-export function ModePicker({ c, stampCount, onDone, onRule }) {
+export function ModePicker({ c, stampCount, onDone, embed }) {
   const [step, setStep] = useState(1)
   const [m, setM] = useState({ trackAmount: !!c.trackAmount, trackTime: !!c.trackTime, trackMemo: !!c.trackMemo, trackCondition: !!c.trackCondition })
   const opts = [...new Set([...(c.unit ? [c.unit] : []), ...units(c.name)])]
@@ -76,12 +76,12 @@ export function ModePicker({ c, stampCount, onDone, onRule }) {
 
   if (step === 1) return (
     <div>
-      <h2 class="h" style="font-size:24px;margin:0">기록 방식 바꾸기</h2>
-      <p class="t13 soft" style="margin:6px 0 0;line-height:1.55">+1 할 때 함께 남길 것을 골라요. 안 남겨도 기록은 쌓여요.</p>
-      <div class="card shadow" style="margin-top:16px"><div style="margin-top:-1.5px">
+      {!embed && <h2 class="h" style="font-size:24px;margin:0">기록 방식 바꾸기</h2>}
+      <p class="t13 soft" style="margin:0;line-height:1.55">+1 할 때 함께 남길 것을 골라요. 안 남겨도 기록은 쌓여요.</p>
+      <div class={embed ? 'card' : 'card shadow'} style="margin-top:12px"><div style="margin-top:-1.5px">
         {KEYS.map(([k, title, sub]) => (
           <Check on={m[k]} title={title} sub={sub} onClick={() => setM({ ...m, [k]: !m[k] })}>
-            {k === 'trackAmount' && m.trackAmount && <div class="chips" style="padding:0 16px 14px 54px">
+            {k === 'trackAmount' && m.trackAmount && !(embed && c.trackAmount) && <div class="chips" style="padding:0 16px 14px 54px">
               {opts.map((u) => <button class={'chip' + (unit === u ? ' on' : '')} onClick={() => setUnit(u)}>{u}</button>)}
             </div>}
           </Check>
@@ -89,7 +89,6 @@ export function ModePicker({ c, stampCount, onDone, onRule }) {
       </div></div>
       <div class="t12 soft" style="margin-top:14px;line-height:1.55">{stampCount > 0 ? `지금까지 쌓인 ${fmt(stampCount)}번은 그대로예요.` : '바꿔도 쌓인 기록은 그대로예요.'}</div>
       <button class="btn" style="margin-top:14px" disabled={!changed} onClick={next}>다음</button>
-      <button class="link" style="margin-top:8px" onClick={onRule}>{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</button>
     </div>
   )
 

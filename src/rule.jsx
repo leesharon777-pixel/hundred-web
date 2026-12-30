@@ -3,12 +3,12 @@ import { Stamp } from './ui.jsx'
 import { ruleStep, josa, parseRule, ruleText, ruleUnits } from './store.js'
 
 /** 1번의 기준 정하기·바꾸기 창. 도전 메뉴와 기록 화면에서 같이 쓴다 */
-export function RuleSheet({ c, init, onDone }) {
+export function RuleSheet({ c, init, onDone, embed }) {
   const [rd, setRd] = useState(init || parseRule(c.rule, { n: 10, u: c.trackAmount && c.unit ? c.unit : '분' }))
   return (
     <div>
-      <h2 class="h" style="font-size:24px">{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</h2>
-      <p class="t14 soft" style="margin:6px 0 16px;line-height:1.5">이미 찍은 도장은 그대로 두고, 다음 기록부터 새 기준으로 세요.</p>
+      {!embed && <h2 class="h" style="font-size:24px">{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</h2>}
+      <p class="t14 soft" style={`margin:${embed ? 0 : 6}px 0 16px;line-height:1.5`}>이미 찍은 도장은 그대로 두고, 다음 기록부터 새 기준으로 세요.</p>
       <RuleEditor d={rd} units={ruleUnits(c.unit, c.trackAmount)} shape={c.shape} color={c.color} onChange={setRd} />
       <button class="btn" style="margin-top:16px" disabled={!ruleText(rd)} onClick={() => onDone(ruleText(rd))}>정하기</button>
       {c.rule && <button class="ghost" onClick={() => onDone('')}>기준 없애기</button>}
