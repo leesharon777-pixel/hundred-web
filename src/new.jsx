@@ -71,7 +71,7 @@ export function NewChallenge() {
             <div class="label" style="margin-top:28px">이것만 해도 {ruleNow ? '0.5번' : '1번'}</div>
             <TinyPicker key={tinyIdeas(name)[0]} name={name} value={tiny} onChange={setTiny} worth={ruleNow ? '0.5번' : '1번'} shape={shape} color={color} />
             <button class="row" aria-expanded={more} onClick={() => setMore(!more)} style="width:100%;margin-top:24px;padding:14px 0;border:0;border-top:1.5px solid #111;border-bottom:1.5px solid #111;background:transparent;text-align:left">
-              <span style="flex:1"><span class="b" style="display:block;font-size:15px">나머지는 골라 뒀어요</span><span class="t12 soft" style="display:block;margin-top:2px">남길 것, 1번의 기준, 모양</span></span>
+              <span style="flex:1"><span class="b" style="display:block;font-size:15px">나머지는 골라 뒀어요</span><span class="t12 soft" style="display:block;margin-top:2px">남길 것, 1번의 기준, 모양. 하다가도 바꿀 수 있어요</span></span>
               <span class="t13 b" style="text-decoration:underline;text-underline-offset:3px">{more ? '접기' : '바꾸기'}</span>
             </button>
           </>}

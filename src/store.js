@@ -79,7 +79,7 @@ export function extras(name) {
 }
 export function units(name) {
   const t = (re) => re.test(name)
-  if (t(/읽|책|원서/)) return ['쪽', '권', '장']
+  if (t(/읽|책|원서|독서/)) return ['쪽', '권', '장']
   if (t(/풀|문제|기출/)) return ['문제', '개', '회']
   if (t(/마시|물/)) return ['잔', 'L', 'ml']
   if (t(/걷|걸음|산책/)) return ['걸음', 'km', '분']
@@ -90,7 +90,7 @@ export function units(name) {
 }
 export function unitFor(name) {
   const t = (re) => re.test(name)
-  if (t(/읽|책|원서/)) return '쪽'
+  if (t(/읽|책|원서|독서/)) return '쪽'
   if (t(/문제|풀/)) return '문제'
   if (t(/단어/)) return '개'
   if (t(/물|마시/)) return '잔'
@@ -124,7 +124,7 @@ export const ruleText = (d) => (d.u === '직접' ? (d.text || '').trim() : `${d.
 export function parseRule(rule, fb) {
   if (!rule || !rule.trim()) return fb
   const m = /^(\d+)\s*(\S+?)\s*이상/.exec(rule.trim())
-  return m ? { n: +m[1], u: m[2] } : { n: fb.n, u: '직접', text: rule }
+  return m ? { n: +m[1], u: m[2] } : { n: fb?.n ?? 10, u: '직접', text: rule }
 }
 export function ruleFromName(name, unit, amountOn) {
   const u = amountOn && unit ? unit : '분'
@@ -134,13 +134,18 @@ export function ruleFromName(name, unit, amountOn) {
 }
 export const ruleUnits = (unit, amountOn) => [...new Set([...(amountOn && unit ? [unit] : []), '분', '회'])].concat('직접')
 export const ruleStep = (u) => (u === '분' ? 5 : 1)
+/** 단위를 바꾼다. 1번의 기준에 예전 단위가 들어 있으면 같이 (예: 10쪽 이상 → 10페이지 이상) */
+export function unitPatch(c, unit) {
+  const esc = (c.unit || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return { unit, rule: c.unit && c.rule ? c.rule.replace(new RegExp('(\\d+)\\s*' + esc, 'g'), (_, n) => n + unit) : c.rule }
+}
 /** 기준 문구에서 숫자를 읽어 다 했는지 */
 export function autoFull(rule, unit, amount, minutes) {
   const m = new RegExp(`(\\d+)\\s*(분|${(unit || '@@').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).exec(rule || '')
   if (!m) return null
   const n = +m[1]
-  if (m[2] === '분') return minutes == null ? null : minutes >= n
-  return amount == null ? null : amount >= n
+  const v = m[2] !== '분' ? amount : unit === '분' ? amount ?? minutes : minutes // 숫자의 단위가 분이면 적은 숫자로 센다
+  return v == null ? null : v >= n
 }
 export const ASK_AFTER = 4
 export function suggestion(c, recs) {

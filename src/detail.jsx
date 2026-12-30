@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'preact/hooks'
 import {
   challenges, records, roundRecords, total, fmt, stamps, goal, weekCount, todayCount, dateLabel, timeLabel, updateChallenge, deleteChallenge,
-  deleteRecord, cumulative, suggestion, skipSuggestion, parseRule, ruleText, ruleUnits, dayOf,
+  deleteRecord, cumulative, suggestion, skipSuggestion, dayOf,
 } from './store.js'
 import { syncMe } from './crew.js'
-import { TopBar, Dots, Stamp, Sheet, Num, col, Emblem } from './ui.jsx'
-import { TinyPicker } from './tiny.jsx'
-import { RuleEditor, RuleSuggest } from './rule.jsx'
-import { ModePicker } from './mode.jsx'
+import { TopBar, Dots, Stamp, Sheet, Num, col } from './ui.jsx'
+import { RuleSheet, RuleSuggest } from './rule.jsx'
 import { again, openComplete } from './complete.jsx'
 import { go, back } from './nav.js'
 
@@ -15,9 +13,7 @@ export function Detail({ cid, toast }) {
   const c = challenges.value.find((x) => x.id === cid)
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState(null)
-  const [name, setName] = useState(c?.name || '')
   const [rd, setRd] = useState(null)
-  const [tiny, setTiny] = useState('')
   const recs = c ? roundRecords(c) : []
   const sg = c && c.status === 'active' && total(recs) < 100 ? suggestion(c, recs) : null
   const [asked, setAsked] = useState(false)
@@ -32,8 +28,6 @@ export function Detail({ cid, toast }) {
   const started = recs[0]?.at
   const sumAmount = c.trackAmount ? records.value.filter((r) => r.cid === c.id).reduce((s, r) => s + (r.amount || 0), 0) : 0
   const R = 52; const circ = 2 * Math.PI * R
-
-  const openRule = () => { setRd(parseRule(c.rule, { n: 10, u: c.trackAmount && c.unit ? c.unit : '분' })); setSheet('rule') }
 
   return (
     <div class="screen">
@@ -87,39 +81,13 @@ export function Detail({ cid, toast }) {
             : <button class="btn" onClick={() => go(`rec/${c.id}`)}>기록하기</button>}</div>
 
       {menu && <><div style="position:fixed;inset:0;z-index:21" onClick={() => setMenu(false)} /><div class="menu" role="menu">
-        <button onClick={() => { setMenu(false); setName(c.name); setSheet('rename') }}>이름 바꾸기</button>
-        <button onClick={() => { setMenu(false); setSheet('mark') }}>모양 바꾸기</button>
-        <button onClick={() => { setMenu(false); setSheet('mode') }}>기록 방식 바꾸기</button>
-        <button onClick={() => { setMenu(false); openRule() }}>{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</button>
-        <button onClick={() => { setMenu(false); setTiny(c.tiny || ''); setSheet('tiny') }}>{c.tiny ? '작은 시작 바꾸기' : '작은 시작 정하기'}</button>
+        <button onClick={() => { setMenu(false); go(`edit/${c.id}`) }}>도전 바꾸기</button>
         {c.status === 'active' && <button onClick={() => { setMenu(false); setSheet('drop') }}>잠시 내려놓기</button>}
         <button style="color:var(--red)" onClick={() => { setMenu(false); setSheet('delete') }}>이 도전 지우기</button>
       </div></>}
 
-      <Sheet open={sheet === 'mark'} onClose={() => setSheet(null)}>
-        {sheet === 'mark' && <MarkPicker c={c} onDone={(shape, color) => { updateChallenge(c.id, { shape, color }); setSheet(null) }} />}
-      </Sheet>
-      <Sheet open={sheet === 'mode'} onClose={() => setSheet(null)}>
-        {sheet === 'mode' && <ModePicker c={c} stampCount={t} onDone={(patch) => { updateChallenge(c.id, patch); setSheet(null) }} />}
-      </Sheet>
-      <Sheet open={sheet === 'tiny'} onClose={() => setSheet(null)}>
-        <h2 class="h" style="font-size:24px">이것만 해도 {c.rule ? '0.5번' : '1번'}</h2>
-        {sheet === 'tiny' && <TinyPicker name={c.name} value={tiny} onChange={setTiny} worth={c.rule ? '0.5번' : '1번'} shape={c.shape} color={c.color} />}
-        <button class="btn" style="margin-top:16px" disabled={!tiny.trim()} onClick={() => { updateChallenge(c.id, { tiny: tiny.trim() }); setSheet(null) }}>정하기</button>
-        {c.tiny && <button class="ghost" onClick={() => { updateChallenge(c.id, { tiny: '' }); setSheet(null) }}>홈에서 안 보이게 하기</button>}
-      </Sheet>
-      <Sheet open={sheet === 'rename'} onClose={() => setSheet(null)}>
-        <h2 class="h" style="font-size:24px">이름 바꾸기</h2>
-        <input class="field" style="margin-top:16px" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <button class="btn" style="margin-top:16px" disabled={!name.trim()} onClick={() => { updateChallenge(c.id, { name: name.trim() }); syncMe(); setSheet(null) }}>바꾸기</button>
-      </Sheet>
-
-      <Sheet open={sheet === 'rule' && rd} onClose={() => setSheet(null)}>
-        <h2 class="h" style="font-size:24px">{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</h2>
-        <p class="t14 soft" style="margin:6px 0 16px;line-height:1.5">이미 찍은 도장은 그대로 두고, 다음 기록부터 새 기준으로 세요.</p>
-        {rd && <RuleEditor d={rd} units={ruleUnits(c.unit, c.trackAmount)} shape={c.shape} color={c.color} onChange={setRd} />}
-        <button class="btn" style="margin-top:16px" onClick={() => { updateChallenge(c.id, { rule: ruleText(rd) }); setSheet(null) }}>정하기</button>
-        {c.rule && <button class="ghost" onClick={() => { updateChallenge(c.id, { rule: '' }); setSheet(null) }}>기준 없애기</button>}
+      <Sheet open={sheet === 'rule'} onClose={() => setSheet(null)}>
+        {sheet === 'rule' && <RuleSheet c={c} init={rd} onDone={(rule) => { updateChallenge(c.id, { rule }); setSheet(null) }} />}
       </Sheet>
 
       <Sheet open={sheet === 'suggest' && !!sg} onClose={() => { skipSuggestion(c, recs.length); setSheet(null) }}>
@@ -157,29 +125,3 @@ function Stat({ label, value, dark, yellow }) {
 }
 
 export function deleteRec(id) { deleteRecord(id) }
-
-/* ───────── 도전 모양 바꾸기 ───────── */
-export function MarkPicker({ c, onDone }) {
-  const [sh, setSh] = useState(c.shape || 'circle'); const [co, setCo] = useState(c.color || 'red')
-  const cell = (on) => `flex:1;min-width:0;height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fff;color:#111;border:${on ? '3.5px solid #111' : '1.5px solid #444'};${on ? 'box-shadow:4px 4px 0 #111' : ''}`
-  return (
-    <div>
-      <div class="row" style="gap:12px;align-items:center">
-        <div style="flex:1"><h2 class="h" style="font-size:24px;margin:0">모양 바꾸기</h2>
-          <p class="t13 soft" style="margin:4px 0 0;line-height:1.5">홈에 보이는 표시가 바뀌어요.</p></div>
-        <div style="width:84px;height:84px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #111"><Emblem shape={sh} color={co} size={44} /></div>
-      </div>
-      <div class="t13 b" style="margin-top:18px">모양</div>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        {[['circle', '원'], ['square', '네모'], ['tri', '세모'], ['diamond', '마름모']].map(([id, n]) =>
-          <button aria-pressed={id === sh} style={cell(id === sh)} onClick={() => setSh(id)}><Emblem shape={id} color={co} size={28} /><span class="t12 b">{n}</span></button>)}
-      </div>
-      <div class="t13 b" style="margin-top:16px">색</div>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        {[['red', '빨강'], ['blue', '파랑'], ['yellow', '노랑'], ['black', '검정']].map(([id, n]) =>
-          <button aria-pressed={id === co} style={cell(id === co)} onClick={() => setCo(id)}><span style={`width:28px;height:28px;background:${col(id)};${id === 'yellow' ? 'border:2px solid #111;box-sizing:border-box' : ''}`} /><span class="t12 b">{n}</span></button>)}
-      </div>
-      <button class="btn" style="margin-top:20px" onClick={() => onDone(sh, co)}>바꾸기</button>
-    </div>
-  )
-}
