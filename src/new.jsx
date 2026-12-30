@@ -77,7 +77,7 @@ export function NewChallenge() {
           </>}
           {name && more && <>
 
-          <div class="label" style="margin-top:28px">+1 할 때 함께 남길 것 <small>이름에 맞춰 골라 뒀어요</small></div>
+          <div class="label" style="margin-top:28px">+1 할 때 함께 남길 것 <small>이름에 맞춰 골라 뒀어요. 나중에 바꿀 수 있어요</small></div>
           <div class="card shadow" style="margin-top:8px">
             <div style="margin-top:-1.5px">
               <Check on={ex.amount} title="숫자" sub="읽은 쪽수, 푼 문제 수처럼" onClick={() => { setTouched(true); setEx({ ...ex, amount: !ex.amount }) }}>
