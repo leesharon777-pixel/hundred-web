@@ -173,7 +173,7 @@ export async function onRecord(c, after, before, line, photo) {
           // 사진이 안 올라가면 메모만이라도 올린다
           try { await addPost(rid, { ...post, photo }) } catch { photoFailed = true; await addPost(rid, post) }
         } else await addPost(rid, post)
-        if (ti >= 0) await addPost(rid, { type: 'badge', at: Date.now() + 1, ch: c.name, n: cumAfter, goal: g, title: `${TIER_NAMES[ti]} 배지를 땄어요`, label: fmt(TIERS[ti]) })
+        if (ti >= 0) await addPost(rid, { type: 'badge', at: Date.now() + 1, ch: c.name, n: cumAfter, goal: g, title: `${TIER_NAMES[ti]} 배지를 받았어요`, label: fmt(TIERS[ti]) })
       } catch {}
     }
   } catch {}

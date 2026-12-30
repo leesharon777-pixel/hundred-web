@@ -18,7 +18,7 @@ export function RuleSheet({ c, init, onDone }) {
 
 /** 숫자는 −/+로, 단위는 칩으로. 아래에 도장으로 어떻게 세는지 보여 준다 */
 export function RuleEditor({ d, units, shape, color, onChange }) {
-  const what = d.u === '직접' ? (d.text || '').trim() || '기준만큼' : `${d.n}${d.u} 넘게`
+  const what = d.u === '직접' ? (d.text || '').trim() || '기준만큼 하면' : `${d.n}${d.u}부터`
   return (
     <div>
       {d.u !== '직접' && <div class="row" style="gap:10px">
@@ -34,7 +34,7 @@ export function RuleEditor({ d, units, shape, color, onChange }) {
       </div>}
       {d.u === '직접' && <input class="field" style="margin-top:10px" value={d.text || ''} placeholder="예: 한 세트 다 하면" maxLength={20} onInput={(e) => onChange({ ...d, text: e.currentTarget.value })} />}
       <div style="margin-top:12px;padding:12px;border:1.5px dashed #111;display:flex;flex-direction:column;gap:8px">
-        <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="F" size={22} ring />{what} 하면 1번</div>
+        <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="F" size={22} ring />{what} 1번</div>
         <div class="row t13" style="gap:10px"><Stamp shape={shape} color={color} kind="H" size={22} ring />조금만 해도 0.5번, 두 개 모이면 1번</div>
       </div>
     </div>

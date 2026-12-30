@@ -130,7 +130,7 @@ export function ModePicker({ c, stampCount, onDone, onRule }) {
         {ruleAct === 'switch' && rd && <div style="margin-top:12px">
           <RuleEditor d={rd} units={[target]} shape={c.shape} color={c.color} onChange={setRd} />
         </div>}
-        {ruleAct === 'keep' && broken && <div class="t12 soft" style="margin-top:8px;line-height:1.55">그냥 찍으면 1번, "조금만 했어요"를 누르면 0.5번으로 세요.</div>}
+        {ruleAct === 'keep' && broken && <div class="t12 soft" style="margin-top:8px;line-height:1.55">그냥 찍으면 1번, "작게 했어요"를 누르면 0.5번으로 세요.</div>}
       </div>}
 
       <div class="row" style="gap:10px;margin-top:16px;padding:12px;border:1.5px dashed #111">

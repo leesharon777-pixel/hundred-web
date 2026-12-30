@@ -30,7 +30,7 @@ export function RecordScreen({ cid, rid, toast }) {
   const amt = c.trackAmount && open.amount ? amount : null
   const min = c.trackTime && open.time ? minutes : null
   const auto = autoFull(c.rule, c.unit, amt, min)
-  // 적은 양으로 셀 수 없는 기준이면 "조금만 했어요"를 직접 고르게 한다
+  // 적은 양으로 셀 수 없는 기준이면 "작게 했어요"를 직접 고르게 한다
   const byHand = hasRule && autoFull(c.rule, c.unit, c.trackAmount ? 0 : null, c.trackTime ? 0 : null) == null
   const isFull = hasRule ? full ?? auto ?? existing?.full ?? true : existing?.full ?? true
   const whenMs = (() => {
@@ -100,7 +100,7 @@ export function RecordScreen({ cid, rid, toast }) {
               {showMemo && <Fold title="한 줄 메모" open={open.memo} onToggle={() => toggle('memo')}>
                 <input class="field" aria-label="한 줄 메모" value={memo} maxLength={80} onInput={(e) => setMemo(e.currentTarget.value)} placeholder="남기고 싶은 한 줄" />
               </Fold>}
-              {byHand && <Fold title="조금만 했어요" open={!isFull} onToggle={() => setFull(!isFull)}>
+              {byHand && <Fold title="작게 했어요" open={!isFull} onToggle={() => setFull(!isFull)}>
                 <div class="t13">0.5번 쌓여요. 이것도 충분해요.</div>
               </Fold>}
             </div>}
@@ -114,7 +114,7 @@ export function RecordScreen({ cid, rid, toast }) {
               <span class="t12 b" style="width:20px">{share ? '켬' : '끔'}</span>
             </button>
             <div style="border-top:1.5px solid #111;padding:12px 16px 14px">
-              <div class="t12 soft" style="line-height:1.5">{share ? '메모는 방에 한마디로, 사진과 함께 이 도전을 공개한 친구 방에 보여요.' : '꺼 두면 메모와 사진은 나만 봐요.'}</div>
+              <div class="t12 soft" style="line-height:1.5">{share ? '메모와 사진이 이 도전을 보여 주는 친구 방에 올라가요.' : '꺼 두면 메모와 사진은 나만 봐요.'}</div>
               {share && <div class="row" style="gap:10px;margin-top:12px;align-items:stretch">
                 {photo && <div style="position:relative;width:96px;height:96px;border:2px solid #111;flex:none">
                   <img src={photo} alt="올릴 사진" style="width:100%;height:100%;object-fit:cover;display:block" />
@@ -126,7 +126,7 @@ export function RecordScreen({ cid, rid, toast }) {
                   <input type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0" onChange={async (e) => {
                     const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return
                     setPhotoBusy(true)
-                    try { const d = await shrinkPhoto(f); d ? setPhoto(d) : toast('이 사진은 올릴 수 없어요') } catch { toast('이 사진은 열 수 없어요') }
+                    try { const d = await shrinkPhoto(f); d ? setPhoto(d) : toast('다른 사진을 골라 주세요') } catch { toast('다른 사진을 골라 주세요') }
                     setPhotoBusy(false)
                   }} />
                 </label>

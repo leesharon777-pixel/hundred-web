@@ -53,7 +53,7 @@ export const STAGE_NAMES = ['초급', '중급', '고급']
 export const stages = (c) => (c.stage1 > 0 && c.stage2 > c.stage1 && c.stage2 < 100 ? [c.stage1, c.stage2, 100] : [100])
 export const goal = (c) => { const s = stages(c); return s.length === 3 ? s[Math.max(0, Math.min(2, c.stageLevel ?? 2))] : 100 }
 export const TIERS = [10, 30, 100, 1000]
-export const TIER_NAMES = ['첫 도장', '습관', '정상', '전설']
+export const TIER_NAMES = ['첫걸음', '습관', '정상', '전설']
 export const cumulative = (cid, all = records.value) => all.filter((r) => r.cid === cid).reduce((s, r) => s + value(r), 0)
 
 export function due(c, tot) {

@@ -71,7 +71,7 @@ export function NewChallenge() {
             <div class="label" style="margin-top:28px">이것만 해도 {ruleNow ? '0.5번' : '1번'}</div>
             <TinyPicker key={tinyIdeas(name)[0]} name={name} value={tiny} onChange={setTiny} worth={ruleNow ? '0.5번' : '1번'} shape={shape} color={color} />
             <button class="row" aria-expanded={more} onClick={() => setMore(!more)} style="width:100%;margin-top:24px;padding:14px 0;border:0;border-top:1.5px solid #111;border-bottom:1.5px solid #111;background:transparent;text-align:left">
-              <span style="flex:1"><span class="b" style="display:block;font-size:15px">나머지는 골라 뒀어요</span><span class="t12 soft" style="display:block;margin-top:2px">남길 것, 1번의 기준, 기호. 하다가도 바꿀 수 있어요</span></span>
+              <span style="flex:1"><span class="b" style="display:block;font-size:15px">나머지는 골라 뒀어요</span><span class="t12 soft" style="display:block;margin-top:2px">남길 것, 1번의 기준, 모양. 하다가도 바꿀 수 있어요</span></span>
               <span class="t13 b" style="text-decoration:underline;text-underline-offset:3px">{more ? '접기' : '바꾸기'}</span>
             </button>
           </>}
@@ -94,7 +94,7 @@ export function NewChallenge() {
           <div class="label" style="margin-top:28px">1번은 어느 정도로 셀까요?</div>
           <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
             <Choice on={!ruleNow} title="일단 해 보고 정할게요" onClick={() => setRuleNow(false)}
-              sub={ex.amount || ex.time ? '하기만 하면 1번이에요. 몇 번 해 보면 알맞은 숫자를 제안해 드릴게요.' : '하기만 하면 1번이에요. 기준은 나중에 메뉴에서 정할 수 있어요.'} />
+              sub={ex.amount || ex.time ? '하기만 하면 1번이에요. 몇 번 해 보면 알맞은 숫자를 알려 줄게요.' : '하기만 하면 1번이에요. 기준은 나중에 메뉴에서 정할 수 있어요.'} />
             <Choice on={ruleNow} title="지금 정할게요" sub={ruleNow ? null : '이만큼 하면 1번, 조금만 해도 0.5번으로 세요.'} onClick={() => setRuleNow(true)}>
               {ruleNow && <div style="padding:14px 0 0 34px">
                 <RuleEditor d={rd} units={ruleUnits(unit, ex.amount)} shape={shape} color={color} onChange={(d) => { setRuleTouched(true); setRd(d) }} />
@@ -103,7 +103,7 @@ export function NewChallenge() {
             </Choice>
           </div>
 
-          <div class="label" style="margin-top:28px">이 도전의 기호 <small>홈과 도장판에 찍혀요</small></div>
+          <div class="label" style="margin-top:28px">이 도전의 모양 <small>홈과 도장판에 찍혀요</small></div>
           <div class="row" style="gap:10px;margin-top:10px">
             {SHAPES.map((s) => <button aria-label={s} onClick={() => setShape(s)} style={`flex:1;height:60px;border:${shape === s ? 3 : 1.5}px solid #111;background:${shape === s ? 'var(--yellow)' : '#fff'};display:flex;align-items:center;justify-content:center`}><Emblem shape={s} color="black" size={26} /></button>)}
           </div>
