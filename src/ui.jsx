@@ -16,7 +16,7 @@ export function Emblem({ shape = 'circle', color = 'red', size = 28, stroke = 0 
   )
 }
 
-/** 도장 한 칸. kind: F 꽉 참 · S 반쪽 둘 · H 반쪽 · E 빈칸 */
+/** 도장 하나. kind: F 꽉 참 · S 반쪽 둘 · H 반쪽 · E 빈칸 */
 export function Stamp({ shape = 'circle', color = 'red', kind = 'E', size = 26, ring = false }) {
   const f = col(color); const id = 'c' + Math.random().toString(36).slice(2, 8)
   const path = shape === 'square' ? <rect x="2" y="2" width="22" height="22" />
