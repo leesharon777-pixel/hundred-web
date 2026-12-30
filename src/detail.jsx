@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'preact/hooks'
 import {
   challenges, records, roundRecords, total, fmt, stamps, goal, weekCount, todayCount, dateLabel, timeLabel, updateChallenge, deleteChallenge,
-  deleteRecord, cumulative, suggestion, skipSuggestion, parseRule, ruleText, ruleUnits, dayOf,
+  deleteRecord, cumulative, suggestion, skipSuggestion, dayOf,
 } from './store.js'
 import { syncMe } from './crew.js'
 import { TopBar, Dots, Stamp, Sheet, Num, col, Emblem } from './ui.jsx'
 import { TinyPicker } from './tiny.jsx'
-import { RuleEditor, RuleSuggest } from './rule.jsx'
+import { RuleSheet, RuleSuggest } from './rule.jsx'
 import { ModePicker } from './mode.jsx'
 import { again, openComplete } from './complete.jsx'
 import { go, back } from './nav.js'
@@ -33,7 +33,7 @@ export function Detail({ cid, toast }) {
   const sumAmount = c.trackAmount ? records.value.filter((r) => r.cid === c.id).reduce((s, r) => s + (r.amount || 0), 0) : 0
   const R = 52; const circ = 2 * Math.PI * R
 
-  const openRule = () => { setRd(parseRule(c.rule, { n: 10, u: c.trackAmount && c.unit ? c.unit : '분' })); setSheet('rule') }
+  const openRule = () => { setRd(null); setSheet('rule') }
 
   return (
     <div class="screen">
@@ -100,7 +100,7 @@ export function Detail({ cid, toast }) {
         {sheet === 'mark' && <MarkPicker c={c} onDone={(shape, color) => { updateChallenge(c.id, { shape, color }); setSheet(null) }} />}
       </Sheet>
       <Sheet open={sheet === 'mode'} onClose={() => setSheet(null)}>
-        {sheet === 'mode' && <ModePicker c={c} stampCount={t} onDone={(patch) => { updateChallenge(c.id, patch); setSheet(null) }} />}
+        {sheet === 'mode' && <ModePicker c={c} stampCount={t} onRule={openRule} onDone={(patch) => { updateChallenge(c.id, patch); setSheet(null) }} />}
       </Sheet>
       <Sheet open={sheet === 'tiny'} onClose={() => setSheet(null)}>
         <h2 class="h" style="font-size:24px">이것만 해도 {c.rule ? '0.5번' : '1번'}</h2>
@@ -114,12 +114,8 @@ export function Detail({ cid, toast }) {
         <button class="btn" style="margin-top:16px" disabled={!name.trim()} onClick={() => { updateChallenge(c.id, { name: name.trim() }); syncMe(); setSheet(null) }}>바꾸기</button>
       </Sheet>
 
-      <Sheet open={sheet === 'rule' && rd} onClose={() => setSheet(null)}>
-        <h2 class="h" style="font-size:24px">{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</h2>
-        <p class="t14 soft" style="margin:6px 0 16px;line-height:1.5">이미 찍은 도장은 그대로 두고, 다음 기록부터 새 기준으로 세요.</p>
-        {rd && <RuleEditor d={rd} units={ruleUnits(c.unit, c.trackAmount)} shape={c.shape} color={c.color} onChange={setRd} />}
-        <button class="btn" style="margin-top:16px" onClick={() => { updateChallenge(c.id, { rule: ruleText(rd) }); setSheet(null) }}>정하기</button>
-        {c.rule && <button class="ghost" onClick={() => { updateChallenge(c.id, { rule: '' }); setSheet(null) }}>기준 없애기</button>}
+      <Sheet open={sheet === 'rule'} onClose={() => setSheet(null)}>
+        {sheet === 'rule' && <RuleSheet c={c} init={rd} onDone={(rule) => { updateChallenge(c.id, { rule }); setSheet(null) }} />}
       </Sheet>
 
       <Sheet open={sheet === 'suggest' && !!sg} onClose={() => { skipSuggestion(c, recs.length); setSheet(null) }}>

@@ -1,4 +1,7 @@
 import { useState } from 'preact/hooks'
+import { Fold } from './fold.jsx'
+import { ModePicker } from './mode.jsx'
+import { RuleSheet } from './rule.jsx'
 import { challenges, records, updateChallenge, units, roundRecords, total, addRecord, updateRecord, autoFull, parseRule, dateLabel, fmt, today, dayOf } from './store.js'
 import { onRecord, inRoomWith, shrinkPhoto } from './crew.js'
 import { TopBar, Stepper, Sheet, col } from './ui.jsx'
@@ -10,8 +13,10 @@ export function RecordScreen({ cid, rid, toast }) {
   const [full, setFull] = useState(existing && !existing.quick ? existing.full : null) // 홈의 +1로 찍은 기록은 양을 적으면 기준에 맞춰 다시 고른다
   const [amount, setAmount] = useState(existing?.amount ?? null)
   const [unitOpen, setUnitOpen] = useState(false)
+  const [sheet, setSheet] = useState(null) // 'mode' | 'rule'
   const [minutes, setMinutes] = useState(existing?.minutes ?? null)
   const [memo, setMemo] = useState(existing?.memo || '')
+  const [open, setOpen] = useState({ amount: existing?.amount > 0, time: existing?.minutes > 0, cond: existing?.cond != null, memo: !!existing?.memo })
   const [cond, setCond] = useState(existing?.cond ?? null)
   const [dayBack, setDayBack] = useState(existing ? today() - dayOf(existing.at) : 0)
   const [share, setShare] = useState(false)
@@ -21,8 +26,13 @@ export function RecordScreen({ cid, rid, toast }) {
 
   const recs = roundRecords(c)
   const hasRule = !!c.rule
-  const auto = autoFull(c.rule, c.unit, c.trackAmount ? amount : null, c.trackTime ? minutes : null)
-  const isFull = !hasRule || (full ?? auto ?? true)
+  // 접어 둔 항목은 남기지 않는다. 적던 값은 다시 펼치면 돌아온다
+  const amt = c.trackAmount && open.amount ? amount : null
+  const min = c.trackTime && open.time ? minutes : null
+  const auto = autoFull(c.rule, c.unit, amt, min)
+  // 적은 양으로 셀 수 없는 기준이면 "조금만 했어요"를 직접 고르게 한다
+  const byHand = hasRule && autoFull(c.rule, c.unit, c.trackAmount ? 0 : null, c.trackTime ? 0 : null) == null
+  const isFull = hasRule ? full ?? auto ?? existing?.full ?? true : existing?.full ?? true
   const whenMs = (() => {
     const base = existing?.at ?? Date.now()
     if (!dayBack && !existing) return base
@@ -30,17 +40,29 @@ export function RecordScreen({ cid, rid, toast }) {
     t.setHours(d.getHours(), d.getMinutes(), 0, 0); return Math.min(t.getTime(), Date.now())
   })()
   const ordinal = recs.filter((r) => r.at <= whenMs && r.id !== existing?.id).length + 1
-  const rd = parseRule(c.rule, { n: 0, u: '직접' })
-  const have = rd.u === '분' ? minutes : rd.u === c.unit ? amount : null
   const inRoom = !existing && dayBack === 0 && inRoomWith(c)
+  const showMemo = c.trackMemo || inRoom
+  const text = showMemo ? (open.memo ? memo.trim() : '') : existing?.memo || ''
+  const last = (k) => [...recs].reverse().find((r) => r.id !== existing?.id && r[k] > 0)?.[k] ?? null
+  // 기준을 바꿔도 이미 찍은 도장은 그대로 둔다
+  const keepStamp = () => setFull(existing && !existing.quick ? existing.full : null)
+  const toggle = (k) => {
+    if (k === 'amount' || k === 'time') setFull(null)
+    // 처음 펼치면 지난번에 적은 만큼에서 시작한다
+    if (k === 'amount' && !open.amount && amount == null) setAmount(last('amount'))
+    if (k === 'time' && !open.time && minutes == null) setMinutes(last('minutes'))
+    setOpen({ ...open, [k]: !open[k] })
+  }
+  const half = !isFull && auto === false && <div class="t13" style="margin-top:10px">0.5번 쌓여요. 이것도 충분해요.</div>
+  const timeRule = parseRule(c.rule, { u: '' }).u === '분'
 
   const save = () => {
-    const r = { cid: c.id, round: c.round, at: whenMs, full: isFull, amount: c.trackAmount ? amount : existing?.amount ?? null, minutes: c.trackTime ? minutes : existing?.minutes ?? null, memo: memo.trim(), cond }
+    const r = { cid: c.id, round: c.round, at: whenMs, full: isFull, amount: c.trackAmount ? amt : existing?.amount ?? null, minutes: c.trackTime ? min : existing?.minutes ?? null, memo: text, cond: c.trackCondition ? (open.cond ? cond : null) : existing?.cond ?? null }
     if (existing) { updateRecord({ ...existing, ...r, quick: false }); back(); return }
     const before = total(recs)
     addRecord(r)
     const after = total(roundRecords(c))
-    if (dayBack === 0) onRecord(c, after, before, share ? memo : '', share ? photo : null)
+    if (dayBack === 0) onRecord(c, after, before, share ? text : '', share ? photo : null)
       .then((r) => r?.photoFailed && toast('사진은 올라가지 않았어요. 메모만 친구 방에 올렸어요.'))
     toast(`${isFull ? '1번' : '0.5번'} 쌓였어요. 지금 ${fmt(after)}번`)
     back()
@@ -58,32 +80,35 @@ export function RecordScreen({ cid, rid, toast }) {
             {[['오늘', 0], ['어제', 1], ['그저께', 2]].map(([l, d]) => <button class={'chip' + (dayBack === d ? ' on' : '')} onClick={() => setDayBack(d)}>{l}</button>)}
           </div>
 
-          {hasRule && <div style="margin-top:20px">
-            <div class="seg"><button class={isFull ? 'on' : ''} onClick={() => setFull(true)}>기준만큼 했어요</button><button class={!isFull ? 'on' : ''} onClick={() => setFull(false)}>조금만 했어요</button></div>
-            <div class="row t12" style="margin-top:8px;justify-content:space-between"><span class="b">1번의 기준은 {c.rule}</span><span class="muted">{full == null && auto != null ? '양에 맞춰 골랐어요' : full != null ? '직접 골랐어요' : ''}</span></div>
-            {!isFull && rd.u !== '직접' && have != null && have > 0 && have < rd.n &&
-              <div class="t13" style="margin-top:6px;line-height:1.55">0.5번 쌓여요. {rd.n}{rd.u}까지 {rd.n - have}{rd.u} 남았는데, 이것도 충분해요.</div>}
-          </div>}
-
-          {c.trackAmount && <div style="margin-top:24px"><div class="row" style="justify-content:space-between;align-items:center;height:28px"><div class="label">오늘 {c.unit || '양'}</div>
-            <button class="link" style="width:auto;height:44px;margin-right:-8px;padding:0 8px;font-size:13px" aria-label={`단위 바꾸기, 지금 ${c.unit || '없음'}`} onClick={() => setUnitOpen(true)}>단위 바꾸기</button></div>
-            <div style="margin-top:8px"><Stepper value={amount} unit={c.unit} onChange={setAmount} /></div></div>}
-
-          {c.trackTime && <div style="margin-top:24px">
-            <div class="label">들인 시간</div>
-            <div class="chips" style="margin-top:8px">{[15, 30, 60].map((m) => <button class={'chip' + (minutes === m ? ' on' : '')} style="flex:1" onClick={() => setMinutes(m)}>{m === 60 ? '1시간' : m + '분'}</button>)}</div>
-            <div style="margin-top:8px"><Stepper value={minutes} unit="분" step={5} onChange={(v) => setMinutes(v || null)} /></div>
-          </div>}
-
-          {c.trackCondition && <div style="margin-top:24px">
-            <div class="label">컨디션 <small>힘든 날에도 해낸 기록을 모아 볼 수 있어요</small></div>
-            <div class="row" style="gap:8px;margin-top:8px">{['낮음', '보통', '좋음'].map((l, i) => <button class="chip" style={`flex:1;${cond === i ? 'background:#111;color:var(--cream)' : ''}`} onClick={() => setCond(cond === i ? null : i)}>{l}</button>)}</div>
-          </div>}
-
-          {(c.trackMemo || inRoom) && <div style="margin-top:24px"><label class="label" for="memo">한 줄 메모</label><input id="memo" class="field" style="margin-top:8px" value={memo} maxLength={80} onInput={(e) => setMemo(e.currentTarget.value)} placeholder="남기고 싶은 한 줄" /></div>}
+          <div style="margin-top:20px">
+            <div class="row" style="justify-content:space-between"><div class="label">더 남기고 싶다면</div>
+              <button class="link" style="width:auto;padding:0;font-size:13px" onClick={() => setSheet('mode')}>기록 방식 바꾸기</button></div>
+            {(byHand || c.trackAmount || c.trackTime || c.trackCondition || showMemo) && <div class="card shadow" style="margin-top:4px">
+              {c.trackAmount && <Fold title={!c.unit ? '숫자' : c.unit === '쪽' ? '쪽수' : `몇 ${c.unit}`} open={open.amount} onToggle={() => toggle('amount')}>
+                <Stepper value={amount} unit={c.unit} onChange={(v) => { setFull(null); setAmount(v || null) }} />
+                {!timeRule && half}
+                <button class="link" style="width:auto;margin-bottom:-12px;padding:0;font-size:13px" aria-label={`단위 바꾸기, 지금 ${c.unit || '없음'}`} onClick={() => setUnitOpen(true)}>단위 바꾸기</button>
+              </Fold>}
+              {c.trackTime && <Fold title="들인 시간" open={open.time} onToggle={() => toggle('time')}>
+                <div class="chips">{[15, 30, 60].map((m) => <button class={'chip' + (minutes === m ? ' on' : '')} style="flex:1" onClick={() => { setFull(null); setMinutes(m) }}>{m === 60 ? '1시간' : m + '분'}</button>)}</div>
+                <div style="margin-top:8px"><Stepper value={minutes} unit="분" step={5} onChange={(v) => { setFull(null); setMinutes(v || null) }} /></div>
+                {timeRule && half}
+              </Fold>}
+              {c.trackCondition && <Fold title="컨디션" open={open.cond} onToggle={() => toggle('cond')}>
+                <div class="row" style="gap:8px">{['낮음', '보통', '좋음'].map((l, i) => <button class="chip" aria-pressed={cond === i} style={`flex:1;${cond === i ? 'background:#111;color:var(--cream)' : ''}`} onClick={() => setCond(cond === i ? null : i)}>{l}</button>)}</div>
+              </Fold>}
+              {showMemo && <Fold title="한 줄 메모" open={open.memo} onToggle={() => toggle('memo')}>
+                <input class="field" aria-label="한 줄 메모" value={memo} maxLength={80} onInput={(e) => setMemo(e.currentTarget.value)} placeholder="남기고 싶은 한 줄" />
+              </Fold>}
+              {byHand && <Fold title="조금만 했어요" open={!isFull} onToggle={() => setFull(!isFull)}>
+                <div class="t13">0.5번 쌓여요. 이것도 충분해요.</div>
+              </Fold>}
+            </div>}
+            {!existing && isFull && <div class="t12 soft" style="margin-top:12px">안 적어도 1번이에요</div>}
+          </div>
 
           {inRoom && <div class="card shadow" style="margin-top:24px">
-            <button role="switch" aria-checked={share} onClick={() => setShare(!share)} class="row" style="width:100%;min-height:56px;gap:12px;padding:0 16px;border:0;background:transparent;text-align:left">
+            <button role="switch" aria-checked={share} onClick={() => { if (!share) setOpen({ ...open, memo: true }); setShare(!share) }} class="row" style="width:100%;min-height:56px;gap:12px;padding:0 16px;border:0;background:transparent;text-align:left">
               <span class="b" style="flex:1;font-size:15px">친구 방에도 보여 주기</span>
               <span aria-hidden="true" style={`width:48px;height:28px;border:2px solid #111;background:${share ? 'var(--blue)' : '#fff'};position:relative;flex:none`}><span style={`position:absolute;top:2px;left:${share ? 22 : 2}px;width:20px;height:20px;background:${share ? '#fff' : '#111'};border:${share ? '2px solid #111' : '0'};transition:left .2s`} /></span>
               <span class="t12 b" style="width:20px">{share ? '켬' : '끔'}</span>
@@ -112,6 +137,10 @@ export function RecordScreen({ cid, rid, toast }) {
         </div>
       </div>
       <div class="bottom"><button class="btn" onClick={save}>{existing ? '고치기' : '도장 찍기'}</button></div>
+      <Sheet open={!!sheet} onClose={() => setSheet(null)}>
+        {sheet === 'mode' && <ModePicker c={c} stampCount={total(recs)} onRule={() => setSheet('rule')} onDone={(patch) => { updateChallenge(c.id, patch); keepStamp(); setSheet(null) }} />}
+        {sheet === 'rule' && <RuleSheet c={c} onDone={(rule) => { updateChallenge(c.id, { rule }); keepStamp(); setSheet(null) }} />}
+      </Sheet>
       <Sheet open={unitOpen} onClose={() => setUnitOpen(false)}>
         {unitOpen && <UnitPicker c={c} onDone={(nu) => {
           // 1번의 기준에 예전 단위가 들어 있으면 같이 바꾼다 (예: 10쪽 이상 → 10페이지 이상)

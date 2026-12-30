@@ -23,7 +23,7 @@ const ruleBasis = (rule, unit) => {
  * 기록 방식 바꾸기: 1) 함께 남길 것 켜고 끄기 2) 무엇이 바뀌는지 한 번 알려 주기.
  * 1번의 기준은 바꾼 것에 걸릴 때만 2)에서 꺼낸다. 찍은 도장과 예전 값은 건드리지 않는다.
  */
-export function ModePicker({ c, stampCount, onDone }) {
+export function ModePicker({ c, stampCount, onDone, onRule }) {
   const [step, setStep] = useState(1)
   const [m, setM] = useState({ trackAmount: !!c.trackAmount, trackTime: !!c.trackTime, trackMemo: !!c.trackMemo, trackCondition: !!c.trackCondition })
   const opts = [...new Set([...(c.unit ? [c.unit] : []), ...units(c.name)])]
@@ -89,6 +89,7 @@ export function ModePicker({ c, stampCount, onDone }) {
       </div></div>
       <div class="t12 soft" style="margin-top:14px;line-height:1.55">{stampCount > 0 ? `지금까지 쌓인 ${fmt(stampCount)}번은 그대로예요.` : '바꿔도 쌓인 기록은 그대로예요.'}</div>
       <button class="btn" style="margin-top:14px" disabled={!changed} onClick={next}>다음</button>
+      <button class="link" style="margin-top:8px" onClick={onRule}>{c.rule ? '1번의 기준 바꾸기' : '1번의 기준 정하기'}</button>
     </div>
   )
 
@@ -129,7 +130,7 @@ export function ModePicker({ c, stampCount, onDone }) {
         {ruleAct === 'switch' && rd && <div style="margin-top:12px">
           <RuleEditor d={rd} units={[target]} shape={c.shape} color={c.color} onChange={setRd} />
         </div>}
-        {ruleAct === 'keep' && broken && <div class="t12 soft" style="margin-top:8px;line-height:1.55">기록할 때 "기준만큼 했어요", "조금만 했어요" 중에 골라요.</div>}
+        {ruleAct === 'keep' && broken && <div class="t12 soft" style="margin-top:8px;line-height:1.55">그냥 찍으면 1번, "조금만 했어요"를 누르면 0.5번으로 세요.</div>}
       </div>}
 
       <div class="row" style="gap:10px;margin-top:16px;padding:12px;border:1.5px dashed #111">
