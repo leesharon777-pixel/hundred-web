@@ -7,7 +7,7 @@ import { back } from './nav.js'
 export function RecordScreen({ cid, rid, toast }) {
   const c = challenges.value.find((x) => x.id === cid)
   const existing = rid ? records.value.find((r) => r.id === rid) : null
-  const [full, setFull] = useState(existing ? existing.full : null)
+  const [full, setFull] = useState(existing && !existing.quick ? existing.full : null) // 홈의 +1로 찍은 기록은 양을 적으면 기준에 맞춰 다시 고른다
   const [amount, setAmount] = useState(existing?.amount ?? null)
   const [unitOpen, setUnitOpen] = useState(false)
   const [minutes, setMinutes] = useState(existing?.minutes ?? null)
@@ -36,13 +36,13 @@ export function RecordScreen({ cid, rid, toast }) {
 
   const save = () => {
     const r = { cid: c.id, round: c.round, at: whenMs, full: isFull, amount: c.trackAmount ? amount : null, minutes: c.trackTime ? minutes : null, memo: memo.trim(), cond }
-    if (existing) { updateRecord({ ...existing, ...r }); back(); return }
+    if (existing) { updateRecord({ ...existing, ...r, quick: false }); back(); return }
     const before = total(recs)
     addRecord(r)
     const after = total(roundRecords(c))
     if (dayBack === 0) onRecord(c, after, before, share ? memo : '', share ? photo : null)
       .then((r) => r?.photoFailed && toast('사진은 올라가지 않았어요. 메모만 친구 방에 올렸어요.'))
-    toast(`${isFull ? '한 칸' : '반 칸'}이 쌓였어요. 지금 ${fmt(after)}칸`)
+    toast(`${isFull ? '1번' : '0.5번'} 쌓였어요. 지금 ${fmt(after)}번`)
     back()
   }
 
@@ -60,9 +60,9 @@ export function RecordScreen({ cid, rid, toast }) {
 
           {hasRule && <div style="margin-top:20px">
             <div class="seg"><button class={isFull ? 'on' : ''} onClick={() => setFull(true)}>기준만큼 했어요</button><button class={!isFull ? 'on' : ''} onClick={() => setFull(false)}>조금만 했어요</button></div>
-            <div class="row t12" style="margin-top:8px;justify-content:space-between"><span class="b">한 칸의 기준은 {c.rule}</span><span class="muted">{full == null && auto != null ? '양에 맞춰 골랐어요' : full != null ? '직접 골랐어요' : ''}</span></div>
+            <div class="row t12" style="margin-top:8px;justify-content:space-between"><span class="b">1번의 기준은 {c.rule}</span><span class="muted">{full == null && auto != null ? '양에 맞춰 골랐어요' : full != null ? '직접 골랐어요' : ''}</span></div>
             {!isFull && rd.u !== '직접' && have != null && have > 0 && have < rd.n &&
-              <div class="t13" style="margin-top:6px;line-height:1.55">반 칸이 쌓여요. {rd.n}{rd.u}까지 {rd.n - have}{rd.u} 남았는데, 이것도 충분해요.</div>}
+              <div class="t13" style="margin-top:6px;line-height:1.55">0.5번 쌓여요. {rd.n}{rd.u}까지 {rd.n - have}{rd.u} 남았는데, 이것도 충분해요.</div>}
           </div>}
 
           {c.trackAmount && <div style="margin-top:24px"><div class="row" style="justify-content:space-between;align-items:center;height:28px"><div class="label">오늘 {c.unit || '양'}</div>
@@ -114,7 +114,7 @@ export function RecordScreen({ cid, rid, toast }) {
       <div class="bottom"><button class="btn" onClick={save}>{existing ? '고치기' : '도장 찍기'}</button></div>
       <Sheet open={unitOpen} onClose={() => setUnitOpen(false)}>
         {unitOpen && <UnitPicker c={c} onDone={(nu) => {
-          // 한 칸의 기준에 예전 단위가 들어 있으면 같이 바꾼다 (예: 10쪽 이상 → 10페이지 이상)
+          // 1번의 기준에 예전 단위가 들어 있으면 같이 바꾼다 (예: 10쪽 이상 → 10페이지 이상)
           const esc = (c.unit || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
           const rule = c.unit && c.rule ? c.rule.replace(new RegExp('(\\d+)\\s*' + esc, 'g'), '$1' + nu) : c.rule
           updateChallenge(c.id, { unit: nu, rule }); setUnitOpen(false)
@@ -126,7 +126,7 @@ export function RecordScreen({ cid, rid, toast }) {
 
 /* ───────── 단위 바꾸기 ───────── */
 export function UnitPicker({ c, onDone }) {
-  const common = [...new Set([...units(c.name), '쪽', '번', '개', '분', 'km'])].slice(0, 8)
+  const common = [...new Set([...units(c.name), '쪽', '회', '개', '분', 'km'])].slice(0, 8)
   const [u, setU] = useState(c.unit || ''); const [custom, setCustom] = useState(!!c.unit && !common.includes(c.unit))
   return (
     <div>

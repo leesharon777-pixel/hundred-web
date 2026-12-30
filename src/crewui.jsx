@@ -148,7 +148,7 @@ function Join({ start = 0, making0 = false, onExit }) {
             {['rc', 'bs', 'yt', 'kc'].map((id) => <Figure id={id} size={58} />)}
           </div>
         </div>
-        <h1 class="h" style="font-size:32px;text-align:center;margin-top:32px">친구랑 같이<br />칸을 채워요</h1>
+        <h1 class="h" style="font-size:32px;text-align:center;margin-top:32px">친구랑 같이<br />100번을 채워요</h1>
         <p class="t14 soft" style="text-align:center;line-height:1.6;margin:12px 0 0">작은 방을 만들어 친구를 부르면,<br />서로 도장 찍는 걸 보고 응원할 수 있어요.</p>
         <div style="display:flex;flex-direction:column;gap:12px;margin-top:28px">
           <button class="btn" onClick={() => { setMaking(true); setStep(2) }}>방 만들기</button>
@@ -184,7 +184,7 @@ function Join({ start = 0, making0 = false, onExit }) {
 
       {step === 3 && <div class="page scroll" style="padding-top:16px">
         <h1 class="h" style="font-size:28px">공개할 도전 고르기</h1>
-        <p class="t14 soft" style="margin:10px 0 0;line-height:1.6">이 방 친구들에게 보여 줄 도전을 골라요. 도전 이름과 칸 수만 보이고, 메모는 나만 봐요.</p>
+        <p class="t14 soft" style="margin:10px 0 0;line-height:1.6">이 방 친구들에게 보여 줄 도전을 골라요. 도전 이름과 횟수만 보이고, 메모는 나만 봐요.</p>
         <SharePicker items={actives} picked={picked} onChange={setPicked} />
         {err && <div class="t13" style="color:var(--red);margin-top:16px">{err}</div>}
       </div>}

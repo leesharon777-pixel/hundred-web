@@ -49,6 +49,8 @@ button{cursor:pointer}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .toast{position:fixed;left:24px;right:24px;bottom:calc(96px + var(--bottom));background:var(--ink);color:var(--cream);padding:14px 16px;font-size:14px;font-weight:700;z-index:30;animation:up .25s}
+.toast.ask{bottom:var(--bottom);padding:16px;box-shadow:0 0 0 24px var(--cream)}
+.toast.ask button{flex:1;height:44px;border:2px solid var(--cream);background:transparent;font-size:14px;font-weight:700}
 .seg{display:flex;border:2px solid var(--ink)}
 .seg button{flex:1;height:52px;border:0;background:#fff;font-size:15px;font-weight:700}
 .seg button.on{background:var(--ink);color:var(--cream)}
